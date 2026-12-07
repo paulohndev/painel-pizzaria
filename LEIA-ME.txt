@@ -367,6 +367,14 @@ IDEIAS DE OFERTA E PROMOÇÕES NOVAS (v2.20.0)
   transforma isso em promoções prontas (nome, dias, oferta, público, como criar e meta).
 - No chat: "o que ofereço pra Fulana?" ou "que promoção nova eu crio?".
 
+DESPESAS: NOTA SÓ COM O VALOR TOTAL (v2.21.0)
+- Perdeu a nota e só tem o valor do extrato? Em Despesas > Contas, clique em
+  "+ Nota só com o total" (ou marque "Perdi a nota / só tenho o valor total" dentro da nota).
+- Informe fornecedor, data, forma de pagamento, o valor total e a categoria. O valor entra
+  inteiro nas despesas, no resultado e nas contas a pagar, com a etiqueta "só o total".
+- Não entra no histórico de preços (não tem itens) nem no alerta de compra fora do padrão.
+- Achou a nota depois? Edite, desmarque a opção e detalhe os itens: a nota vira normal.
+
 VIGIA E ALERTAS EM TEMPO REAL
 -----------------------------
 Dê dois cliques UMA VEZ em "Ligar vigia e alertas (Windows).bat".

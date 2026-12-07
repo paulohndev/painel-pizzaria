@@ -160,6 +160,10 @@ tr.click{cursor:pointer}tr.click:hover td{background:#fff8e1}tr.sel td{backgroun
 #tipF{position:fixed;pointer-events:none;background:#2a1212;color:#fff;padding:8px 11px;border-radius:9px;font-size:13px;line-height:1.45;opacity:0;transition:opacity .12s;z-index:80;max-width:280px}#tipF.on{opacity:1}
 @media (max-width:1100px){.fkpis{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:900px){.form{grid-template-columns:1fr 1fr}.kpis{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}}
+label.nt-modo{display:flex!important;flex-direction:row!important;gap:10px;align-items:center;margin:0 0 12px;padding:9px 14px;border-radius:12px;background:#faf3e8;cursor:pointer;font-size:14px!important;width:fit-content;max-width:100%;color:var(--ink,#2a1212)!important}
+label.nt-modo input{width:18px!important;height:18px;min-height:0!important;margin:0!important;padding:0!important;flex:none;accent-color:#7a1010}
+label.nt-modo span{display:inline}
+.tag-semitens{font-size:11px;background:#faf3e8;color:#8a5a14;border-radius:999px;padding:1px 8px;margin-left:6px;font-weight:600}
 </style>
 <!--MARIA-FONTES--><style>.pbtn:not(.yel){display:none!important}#pastaBanner{display:none!important}</style><script>window.showDirectoryPicker=async()=>parent.__pastaServidor('despesas');</script><style id="maria-embutido">
 header nav#tabs{display:none!important}
@@ -484,7 +488,8 @@ rect.maria-x{transform-box:fill-box;transform-origin:0 50%;animation:cresceX .7s
     <div class="grid kpis" id="ctKpis" style="margin-bottom:14px"></div>
     <div class="card hidden" id="notaBox" style="border:2px solid var(--yel)">
       <div class="row" style="justify-content:space-between"><h2 id="ntTitulo" style="margin:0">Nova nota de compra</h2><button class="btn sm sec" onclick="fecharNota()">Fechar</button></div>
-      <p class="muted" style="margin:6px 0 12px">Lance a nota inteira de uma vez: cada item entra no histórico de preços (com marca e fornecedor) e a nota vira uma única conta a pagar.</p>
+      <p class="muted" id="ntExpl" style="margin:6px 0 8px">Lance a nota inteira de uma vez: cada item entra no histórico de preços (com marca e fornecedor) e a nota vira uma única conta a pagar.</p>
+      <label class="nt-modo"><input type="checkbox" id="ntSemItens" onchange="modoNotaTotal(this.checked)"> <span><b>Perdi a nota / só tenho o valor total</b> <span class="muted">(do extrato, sem detalhar os itens)</span></span></label>
       <div class="grid form" style="grid-template-columns:repeat(6,minmax(0,1fr))">
         <label style="grid-column:span 2">Fornecedor / local de compra<input id="ntLocal" list="iLocais" placeholder="Ex.: Atacadão, distribuidora"></label>
         <label>Nº da nota<input id="ntNum" placeholder="Opcional"></label>
@@ -495,12 +500,20 @@ rect.maria-x{transform-box:fill-box;transform-origin:0 50%;animation:cresceX .7s
         <label style="grid-column:span 3">Observações<input id="ntObs" placeholder="Opcional"></label>
         <label style="grid-column:span 2">Comprovante / foto da nota<input id="ntAnexo" type="file" accept="image/*,application/pdf"><span class="muted" id="ntAnexoAtual"></span></label>
       </div>
-      <div style="overflow-x:auto;margin-top:12px"><table class="nt-tab"><thead><tr><th>Item</th><th>Marca</th><th class="r">Qtd</th><th>Un</th><th class="r">Preço/un</th><th class="r">Desconto</th><th class="r">Total</th><th>Categoria</th><th></th></tr></thead><tbody id="ntRows" oninput="inputNota(event)" onchange="changeNota(event);inputNota(event)"></tbody></table></div>
-      <div class="row" style="justify-content:space-between;margin-top:12px"><button type="button" class="btn sm sec" onclick="addLinhaNota()">+ Adicionar item</button><span id="ntTotal" style="font-size:15px"></span></div>
+      <div id="ntTotBox" class="hidden" style="margin-top:12px">
+        <div class="grid form" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.4fr)">
+          <label>Descrição<input id="ntDescTot" placeholder="Ex.: Compra do mês, mercadorias"></label>
+          <label>Valor total da nota (R$) *<input id="ntValorTot" inputmode="decimal" placeholder="0,00" style="font-weight:700"></label>
+          <label>Categoria *<select id="ntCatTot"></select></label>
+        </div>
+        <p class="muted" style="margin:6px 0 0">O valor entra inteiro nas despesas e na conta a pagar, na categoria escolhida. Como não há itens, ele não entra no histórico de preços. Se achar a nota depois, é só editar, desmarcar a opção acima e detalhar os itens.</p>
+      </div>
+      <div id="ntItensBox"><div style="overflow-x:auto;margin-top:12px"><table class="nt-tab"><thead><tr><th>Item</th><th>Marca</th><th class="r">Qtd</th><th>Un</th><th class="r">Preço/un</th><th class="r">Desconto</th><th class="r">Total</th><th>Categoria</th><th></th></tr></thead><tbody id="ntRows" oninput="inputNota(event)" onchange="changeNota(event);inputNota(event)"></tbody></table></div>
+      <div class="row" style="justify-content:space-between;margin-top:12px"><button type="button" class="btn sm sec" onclick="addLinhaNota()">+ Adicionar item</button><span id="ntTotal" style="font-size:15px"></span></div></div>
       <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn sec" onclick="fecharNota()">Cancelar</button><button class="btn" onclick="salvarNota()">Salvar nota</button></div>
     </div>
     <div class="grid" style="grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);align-items:start">
-      <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Contas</h2><div class="row"><button class="btn sm" onclick="novaNota()">+ Nota com itens</button><button class="btn sm sec" onclick="contaSimples()">+ Conta simples</button></div></div><div class="row" style="gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap"><span class="muted">Ver por:</span><div class="seg" id="ctVer"><button data-v="pag">Forma de pagamento</button><button data-v="cat">Categoria</button><button data-v="venc">Vencimento</button></div><span class="muted" style="margin-left:6px">Categoria:</span><select id="ctCat" onchange="renderContas()"></select><span class="muted" style="margin-left:6px">Contas pagas:</span><select id="ctPer" onchange="renderContas()"><option value="30">Últimos 30 dias</option><option value="mes">Este mês</option><option value="mesant">Mês passado</option><option value="90">Últimos 90 dias</option><option value="ano">Este ano</option><option value="tudo">Todas</option></select></div><div id="ctLista" style="margin-top:12px"></div></div>
+      <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Contas</h2><div class="row"><button class="btn sm" onclick="novaNota()">+ Nota com itens</button><button class="btn sm sec" onclick="novaNota(true)" title="Perdeu a nota? Lance só o valor total do extrato">+ Nota só com o total</button><button class="btn sm sec" onclick="contaSimples()">+ Conta simples</button></div></div><div class="row" style="gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap"><span class="muted">Ver por:</span><div class="seg" id="ctVer"><button data-v="pag">Forma de pagamento</button><button data-v="cat">Categoria</button><button data-v="venc">Vencimento</button></div><span class="muted" style="margin-left:6px">Categoria:</span><select id="ctCat" onchange="renderContas()"></select><span class="muted" style="margin-left:6px">Contas pagas:</span><select id="ctPer" onchange="renderContas()"><option value="30">Últimos 30 dias</option><option value="mes">Este mês</option><option value="mesant">Mês passado</option><option value="90">Últimos 90 dias</option><option value="ano">Este ano</option><option value="tudo">Todas</option></select></div><div id="ctLista" style="margin-top:12px"></div></div>
       <div><div class="card"><h2>Próximas 4 semanas</h2><div id="ctSemanas"></div><p class="muted" style="margin-bottom:0">Quanto vence em cada semana, para planejar o caixa.</p></div><div class="card" id="ctPont"></div></div>
     </div>
   </section>
@@ -1058,7 +1071,7 @@ function limparFiltros(){['fCat','fPag','fSit','fBusca','fLocal','fMarca','fItem
 const nExtras=()=>['fLocal','fMarca','fItem','fExtra'].filter(id=>$(id)&&$(id).value).length;
 function linhaDesp(x){const lc=x.localId&&localDe(x.localId),mc=nomeMarca(x);
   return `<div class="dl-row ${x.demo?'demo':''}">
-   <div class="dl-main"><div class="dl-t">${esc(x.descricao)}${x.demo?' <span class="tag">exemplo</span>':''}${x.jurosDe?' <span class="tag">juros</span>':''}${x.notaId&&db.notas[x.notaId]?` <span class="tag" title="Faz parte de uma nota">🧾 ${db.notas[x.notaId].numero?'NF '+esc(db.notas[x.notaId].numero):'nota'}</span>`:''}${x.anexo?` <button class="clip" title="Ver comprovante" onclick="verAnexo('${x.id}')">📎</button>`:''}</div>
+   <div class="dl-main"><div class="dl-t">${esc(x.descricao)}${x.demo?' <span class="tag">exemplo</span>':''}${x.jurosDe?' <span class="tag">juros</span>':''}${x.notaId&&db.notas[x.notaId]?` <span class="tag" title="${db.notas[x.notaId].semItens?'Nota lançada só pelo valor total':'Faz parte de uma nota'}">🧾 ${db.notas[x.notaId].numero?'NF '+esc(db.notas[x.notaId].numero):'nota'}${db.notas[x.notaId].semItens?' · só o total':''}</span>`:''}${x.anexo?` <button class="clip" title="Ver comprovante" onclick="verAnexo('${x.id}')">📎</button>`:''}</div>
     <div class="dl-s">${lsAgrup!=='dia'?fmtD(x.data)+' · ':''}${x.qtd?`${N2(x.qtd)} ${unTxt(x.unidade)} × R$ ${fmtPU(x.precoUnit)} · `:''}${[mc,lc?lc.nome:''].filter(Boolean).map(esc).join(' · ')}${(mc||lc)?' · ':''}${esc(x.pagamento)}${x.obs?` · <i>${esc(x.obs)}</i>`:''}</div></div>
    <div class="dl-cat"><span class="catchip">${esc(x.categoria)}</span></div>
    <div class="dl-st">${badge(x)}${x.desconto?`<br><span class="st pg" title="Sem desconto: ${R(x.valor+x.desconto)}">−${R(x.desconto)}</span>`:''}</div>
@@ -1110,7 +1123,7 @@ function contasAgrupadas(fn){const m=new Map();db.despesas.filter(fn).forEach(x=
   return [...m.values()].map(c=>{const x=c.ls[0],lc=c.nota&&c.nota.localId&&localDe(c.nota.localId);
     return{...c,valor:soma(c.ls),venc:x.vencimento||'',pago:c.ls.every(y=>y.pago),pagoEm:x.pagoEm||'',data:x.data,pag:x.pagamento,anexoId:(c.ls.find(y=>y.anexo)||{}).id,
       titulo:c.nota?`${lc?lc.nome:'Nota de compra'}${c.nota.numero?' · NF '+c.nota.numero:''}`:x.descricao,
-      sub:c.nota?`${c.ls.length} item(ns): ${c.ls.slice(0,4).map(y=>y.descricao).join(', ')}${c.ls.length>4?'…':''}`:`${x.categoria}${x.obs?' · '+x.obs:''}`}})}
+      sub:c.nota&&c.nota.semItens?`${x.categoria} · valor total, sem itens${c.nota.desc?' · '+c.nota.desc:''}`:c.nota?`${c.ls.length} item(ns): ${c.ls.slice(0,4).map(y=>y.descricao).join(', ')}${c.ls.length>4?'…':''}`:`${x.categoria}${x.obs?' · '+x.obs:''}`}})}
 const contaVencida=c=>!c.pago&&c.venc&&c.venc<hoje();
 function excluirConta(k){if(!k.startsWith('n:'))return excluir(k);const id=k.slice(2),ls=db.despesas.filter(x=>x.notaId===id),n=db.notas[id];
   confirmar('Excluir nota?',`A nota ${n.numero?'nº '+n.numero+' ':''}com ${ls.length} item(ns) (${R(soma(ls))}) será excluída, junto com o histórico de preço desses itens. Essa ação não pode ser desfeita.`,()=>{
@@ -1119,9 +1132,9 @@ let ctAbertos=new Set(),ctPagasAb=false;
 function linhaConta(c){const ab=ctAbertos.has(c.k);
   return `<div class="ct-row ${contaVencida(c)?'venc':''}">
    <div class="ct-d">${c.pago?`<span class="st ${c.venc&&c.pagoEm>c.venc?'venc':'pg'}">${c.venc&&c.pagoEm>c.venc?'Paga c/ atraso':'Paga'}</span><div class="muted" style="font-size:12px">${c.pagoEm?fmtD(c.pagoEm):''}${c.venc&&c.pagoEm>c.venc?' · '+difDias(c.venc,c.pagoEm)+'d':''}${jurosDaConta(c.k).length?' · juros '+R(jurosDaConta(c.k).reduce((a,x)=>a+x.valor,0)):''}</div>`:`<b>${c.venc?fmtD(c.venc).slice(0,5):'—'}</b><div class="muted" style="font-size:12px">${c.venc?(c.venc===hoje()?'hoje':contaVencida(c)?difDias(c.venc,hoje())+' dia(s) atrasada':'em '+difDias(hoje(),c.venc)+' dia(s)'):'sem vencimento'}</div>`}</div>
-   <div class="ct-m"><div class="dl-t">${c.nota?'🧾 ':''}${esc(c.titulo)}${c.anexoId?` <button class="clip" title="Ver comprovante" onclick="verAnexo('${c.anexoId}')">📎</button>`:''}</div><div class="dl-s">${esc(c.sub)} · ${esc(c.pag)} · compra em ${fmtD(c.data)}</div></div>
+   <div class="ct-m"><div class="dl-t">${c.nota?'🧾 ':''}${esc(c.titulo)}${c.nota&&c.nota.semItens?'<span class="tag-semitens">só o total</span>':''}${c.anexoId?` <button class="clip" title="Ver comprovante" onclick="verAnexo('${c.anexoId}')">📎</button>`:''}</div><div class="dl-s">${esc(c.sub)} · ${esc(c.pag)} · compra em ${fmtD(c.data)}</div></div>
    <div class="dl-v">${R(c.valor)}</div>
-   <div class="dl-a">${c.nota?`<button class="icon" onclick="togConta('${c.k}')">${ab?'Ocultar itens':'Ver itens'}</button>`:''}${c.pago?`<button class="icon" onclick="abrirPagamento('${c.k}')">Editar pagamento</button><button class="icon" onclick="desfazerPaga('${c.k}')">Desfazer</button>`:`<button class="icon ok" onclick="marcarContaPaga('${c.k}')">Marcar paga</button>`}<button class="icon" onclick="${c.nota?`abrirNota('${c.nota.id}')`:`voltarContas=true;irAba('lanc');editar('${c.k}')`}">Editar</button><button class="icon del" onclick="excluirConta('${c.k}')">Excluir</button></div>
+   <div class="dl-a">${c.nota&&!c.nota.semItens?`<button class="icon" onclick="togConta('${c.k}')">${ab?'Ocultar itens':'Ver itens'}</button>`:''}${c.pago?`<button class="icon" onclick="abrirPagamento('${c.k}')">Editar pagamento</button><button class="icon" onclick="desfazerPaga('${c.k}')">Desfazer</button>`:`<button class="icon ok" onclick="marcarContaPaga('${c.k}')">Marcar paga</button>`}<button class="icon" onclick="${c.nota?`abrirNota('${c.nota.id}')`:`voltarContas=true;irAba('lanc');editar('${c.k}')`}">Editar</button><button class="icon del" onclick="excluirConta('${c.k}')">Excluir</button></div>
    ${ab&&c.nota?`<div class="ct-itens">${htmlItensNota(c.ls)}</div>`:''}</div>`}
 function togConta(k){ctAbertos.has(k)?ctAbertos.delete(k):ctAbertos.add(k);renderContas()}
 function variacaoLinha(x){if(!x.itemId||!(x.precoUnit>0))return null;const s=statsItem(itemDe(x.itemId)||{id:x.itemId});const i=s.cs?s.cs.findIndex(o=>o.x.id===x.id):-1;if(i<1)return null;return s.cs[i].pu/s.cs[i-1].pu-1}
@@ -1160,14 +1173,23 @@ function renderContas(){const cf=($('ctCat')||{}).value||'',okC=c=>!cf||c.ls.som
 /* editor de nota */
 let notaEdit=null,notaRows=[];
 const UN_OPTS=()=>$('iUn').innerHTML;
-function novaNota(){notaEdit=null;notaRows=[{},{},{}];abrirEditorNota({data:hoje(),vencimento:'',pagamento:db.pagamentos.includes('Boleto')?'Boleto':'',sit:'ap'})}
+function novaNota(soTotal){notaEdit=null;notaRows=[{},{},{}];abrirEditorNota({data:hoje(),vencimento:'',pagamento:db.pagamentos.includes('Boleto')?'Boleto':'',sit:'ap',semItens:!!soTotal})}
+const CAT_NOTA_PADRAO='Ingredientes e alimentos';
+function modoNotaTotal(on){$('ntSemItens').checked=on;$('ntTotBox').classList.toggle('hidden',!on);$('ntItensBox').classList.toggle('hidden',on);
+  $('ntExpl').textContent=on?'Para quando a nota se perdeu: lance só o valor total (o do extrato). Ele soma nas despesas e vira uma conta, sem detalhar os itens.':'Lance a nota inteira de uma vez: cada item entra no histórico de preços (com marca e fornecedor) e a nota vira uma única conta a pagar.';
+  if(on){const sel=$('ntCatTot'),atual=sel.value;sel.innerHTML='<option value="">Escolha…</option>'+catsOpts('');
+    const cats=notaRows.map(r=>r.cat).filter(Boolean),t=notaRows.reduce((a,r)=>a+(parseValor(r.valor)||0),0);
+    sel.value=atual||cats[0]||(db.categorias.includes(CAT_NOTA_PADRAO)?CAT_NOTA_PADRAO:'');if(!$('ntValorTot').value&&t>0)$('ntValorTot').value=fmt2(t);setTimeout(()=>$('ntValorTot').focus(),250)}
+  else{const v=parseValor($('ntValorTot').value);if(!notaRows.some(r=>(r.desc||'').trim()||parseValor(r.valor)>0)){notaRows=[{desc:'',valor:v>0?fmt2(v):'',cat:$('ntCatTot').value,fonte:'valor'},{},{}];rNotaRows()}}}
 function abrirNota(id){const n=db.notas[id];if(!n)return;if(aba!=='contas')irAba('contas');notaEdit=id;const ls=db.despesas.filter(x=>x.notaId===id);
+  if(n.semItens){const x=ls[0]||{};notaRows=[{},{},{}];abrirEditorNota({numero:n.numero,local:n.localId&&localDe(n.localId)?localDe(n.localId).nome:'',data:x.data||n.data,vencimento:x.vencimento||'',pagamento:x.pagamento,sit:x.pago?'pg':'ap',obs:n.obs||'',anexo:x.anexo,semItens:true,valor:x.valor,cat:x.categoria,desc:n.desc||''});return}
   notaRows=ls.map(x=>({lid:x.id,desc:x.descricao,marca:nomeMarca(x),qtd:x.qtd?String(x.qtd).replace('.',','):'',un:x.unidade||'',pu:x.precoTabela?fmtPU(x.precoTabela):x.precoUnit?fmtPU(x.precoUnit):'',dsc:x.desconto?fmt2(x.desconto):'',valor:fmt2(x.valor),cat:x.categoria,fonte:'pu'}));
   const x=ls[0]||{};abrirEditorNota({numero:n.numero,local:n.localId&&localDe(n.localId)?localDe(n.localId).nome:'',data:x.data||n.data,vencimento:x.vencimento||'',pagamento:x.pagamento,sit:x.pago?'pg':'ap',obs:n.obs||'',anexo:(ls.find(y=>y.anexo)||{}).anexo})}
 function abrirEditorNota(o){$('notaBox').classList.remove('hidden');$('ntTitulo').textContent=notaEdit?'Editando nota':'Nova nota de compra';
   $('ntLocal').value=o.local||'';$('ntNum').value=o.numero||'';$('ntData').value=o.data||hoje();$('ntVenc').value=o.vencimento||'';$('ntSit').value=o.sit||'ap';$('ntObs').value=o.obs||'';$('ntAnexo').value='';$('ntAnexoAtual').textContent=o.anexo?'Atual: '+o.anexo:'';
   $('ntPag').innerHTML='<option value="">Escolha...</option>'+db.pagamentos.map(p=>`<option>${esc(p)}</option>`).join('');$('ntPag').value=o.pagamento||'';$('ntVencLbl').classList.toggle('hidden',$('ntSit').value!=='ap');
-  listasItens();rNotaRows();$('notaBox').scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>$('ntLocal').focus(),300)}
+  $('ntValorTot').value=o.valor?fmt2(o.valor):'';$('ntDescTot').value=o.desc||'';$('ntCatTot').innerHTML='<option value="">Escolha…</option>'+catsOpts(o.cat||'');if(o.cat)$('ntCatTot').value=o.cat;
+  listasItens();rNotaRows();modoNotaTotal(!!o.semItens);$('notaBox').scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>$('ntLocal').focus(),300)}
 function fecharNota(){notaEdit=null;notaRows=[];$('notaBox').classList.add('hidden')}
 function catsOpts(sel){return db.categorias.map(c=>`<option ${c===sel?'selected':''}>${esc(c)}</option>`).join('')}
 function rNotaRows(){$('ntRows').innerHTML=notaRows.map((r,i)=>`<tr data-i="${i}">
@@ -1211,6 +1233,7 @@ function totalNota(){const t=notaRows.reduce((a,r)=>a+(parseValor(r.valor)||0),0
   $('ntTotal').innerHTML=`${n} item(ns) · Total da nota: <b>${R(t)}</b>${d>0?` <span class="st pg">descontos ${R(d)}</span>`:''}`}
 function addLinhaNota(){notaRows.push({});rNotaRows();const ins=document.querySelectorAll('#ntRows tr[data-i] [data-k=desc]');ins[ins.length-1].focus()}
 async function salvarNota(){
+  if($('ntSemItens').checked)return salvarNotaTotal();
   const rows=notaRows.filter(r=>(r.desc||'').trim()||parseValor(r.valor)>0);
   if(!rows.length)return toast('Adicione pelo menos um item');
   for(const r of rows){const c=rowCalc(r);if(!(r.desc||'').trim())return toast('Falta o nome de um item');if(!(parseValor(r.valor)>0))return toast(`Falta o valor de "${r.desc}"`);if(isNaN(c.d))return toast(`Desconto inválido em "${r.desc}"`);if(String(r.qtd||'').trim()&&!(c.q>0))return toast(`Quantidade inválida em "${r.desc}"`);if(!r.cat)return toast(`Escolha a categoria de "${r.desc}"`)}
@@ -1218,6 +1241,7 @@ async function salvarNota(){
   let arq=null;const f=$('ntAnexo').files[0];if(f){try{arq=await lerArquivo(f)}catch(err){return toast(err)}}
   const id=notaEdit||'nf'+uid(),lc=garantirLocal($('ntLocal').value);
   db.notas[id]={...(db.notas[id]||{}),id,numero:$('ntNum').value.trim(),localId:lc?lc.id:null,data:$('ntData').value,obs:$('ntObs').value.trim(),criadoEm:(db.notas[id]||{}).criadoEm||Date.now()};
+  delete db.notas[id].semItens;delete db.notas[id].desc;
   const antigos=db.despesas.filter(x=>x.notaId===id),usados=new Set();
   rows.forEach((r,i)=>{const c=rowCalc(r),v=parseValor(r.valor),q=c.q>0?c.q:null,d=c.d>0?c.d:0,un=q?(r.un||'un'):'';
     const it=q?garantirItem(r.desc,un,r.cat):itemPorNome(r.desc),mc=garantirMarca(r.marca);
@@ -1225,7 +1249,7 @@ async function salvarNota(){
       qtd:q,unidade:un,precoUnit:q?Math.round(v/q*10000)/10000:null,notaId:id};
     let x=r.lid&&antigos.find(y=>y.id===r.lid);if(!x){x=antigos.find(y=>!usados.has(y.id)&&!rows.some(z=>z.lid===y.id))}
     if(x){usados.add(x.id);Object.assign(x,dados);delete x.demo}else{x={id:uid(),criadoEm:Date.now()+i,...dados};db.despesas.push(x);usados.add(x.id)}
-    ['itemId','localId','marcaId','desconto','precoTabela','pagoEm'].forEach(k=>delete x[k]);if(it)x.itemId=it.id;if(lc)x.localId=lc.id;if(mc)x.marcaId=mc.id;if(d){x.desconto=d;if(q)x.precoTabela=Math.round((v+d)/q*10000)/10000}if(!ap)x.pagoEm=(antigos.find(y=>y.id===x.id)||{}).pagoEm||hoje()});
+    ['itemId','localId','marcaId','desconto','precoTabela','pagoEm','semItens'].forEach(k=>delete x[k]);if(it)x.itemId=it.id;if(lc)x.localId=lc.id;if(mc)x.marcaId=mc.id;if(d){x.desconto=d;if(q)x.precoTabela=Math.round((v+d)/q*10000)/10000}if(!ap)x.pagoEm=(antigos.find(y=>y.id===x.id)||{}).pagoEm||hoje()});
   antigos.filter(x=>!usados.has(x.id)).forEach(x=>{if(x.anexo){anexos.del(x.id).catch(()=>{});apagarAnexoPasta(x.id)}});
   db.despesas=db.despesas.filter(x=>x.notaId!==id||usados.has(x.id));
   if(arq){const prim=db.despesas.find(x=>x.notaId===id);const velho=db.despesas.find(x=>x.notaId===id&&x.anexo);if(velho&&velho.id!==prim.id){delete velho.anexo;anexos.del(velho.id).catch(()=>{})}
@@ -1233,10 +1257,30 @@ async function salvarNota(){
   salvar();toast(notaEdit?'Nota atualizada':`Nota salva com ${rows.length} item(ns)`);const nid=id;fecharNota();render();setTimeout(()=>avisoForaPadrao(db.despesas.filter(x=>x.notaId===nid)),350)}
 
 
+/* nota lançada só pelo valor total (nota perdida): uma despesa, sem itens nem histórico de preço */
+async function salvarNotaTotal(){
+  const v=parseValor($('ntValorTot').value),cat=$('ntCatTot').value,ap=$('ntSit').value==='ap';
+  if(!(v>0)){$('ntValorTot').focus();return toast('Informe o valor total da nota')}
+  if(!cat){$('ntCatTot').focus();return toast('Escolha a categoria')}
+  if(!$('ntData').value)return toast('Informe a data da compra');if(!$('ntPag').value){$('ntPag').focus();return toast('Escolha a forma de pagamento')}if(ap&&!$('ntVenc').value){$('ntVenc').focus();return toast('Informe o vencimento')}
+  let arq=null;const f=$('ntAnexo').files[0];if(f){try{arq=await lerArquivo(f)}catch(err){return toast(err)}}
+  const id=notaEdit||'nf'+uid(),lc=garantirLocal($('ntLocal').value),desc=$('ntDescTot').value.trim();
+  db.notas[id]={...(db.notas[id]||{}),id,numero:$('ntNum').value.trim(),localId:lc?lc.id:null,data:$('ntData').value,obs:$('ntObs').value.trim(),semItens:true,desc,criadoEm:(db.notas[id]||{}).criadoEm||Date.now()};
+  const antigos=db.despesas.filter(y=>y.notaId===id),x0=antigos.find(y=>y.anexo)||antigos[0];
+  antigos.filter(y=>y!==x0&&y.anexo).forEach(y=>{anexos.del(y.id).catch(()=>{});apagarAnexoPasta(y.id)});
+  const pagoAntes=x0&&x0.pagoEm;
+  const dados={descricao:desc||('Nota sem itens'+(lc?' · '+lc.nome:'')),valor:v,data:$('ntData').value,categoria:cat,pagamento:$('ntPag').value,
+    obs:[db.notas[id].numero?'NF '+db.notas[id].numero:'',db.notas[id].obs,'valor total, sem itens'].filter(Boolean).join(' · '),pago:!ap,vencimento:ap?$('ntVenc').value:'',qtd:null,unidade:'',precoUnit:null,notaId:id,semItens:true};
+  let x=x0;if(x){Object.assign(x,dados);delete x.demo}else{x={id:uid(),criadoEm:Date.now(),...dados};db.despesas.push(x)}
+  ['itemId','marcaId','desconto','precoTabela','localId','pagoEm'].forEach(k=>delete x[k]);if(lc)x.localId=lc.id;if(!ap)x.pagoEm=pagoAntes||hoje();
+  db.despesas=db.despesas.filter(y=>y.notaId!==id||y.id===x.id);
+  if(arq){if(x.anexo)anexos.del(x.id).catch(()=>{});try{await anexos.put(x.id,arq);x.anexo=arq.nome;salvarAnexoPasta(x.id,arq)}catch(e){toast('Não foi possível guardar o comprovante')}}
+  salvar();toast(notaEdit?'Nota atualizada':'Nota lançada pelo valor total: '+R(v));fecharNota();render()}
+
 /* ---------- compra fora do padrão: compara com o histórico na hora de lançar ---------- */
 const mediana=a=>{const b=[...a].sort((x,y)=>x-y),m=b.length>>1;return b.length?(b.length%2?b[m]:(b[m-1]+b[m])/2):NaN};
 function foraDoPadrao(x){
-  if(!x||x.jurosDe)return null;
+  if(!x||x.jurosDe||x.semItens)return null;
   if(x.itemId&&x.precoUnit>0){const it=db.itens.find(i=>i.id===x.itemId);if(!it)return null;const un=x.unidade||'un';
     const hs=comprasItem(it.id).filter(y=>y.id!==x.id&&(y.data<x.data||(y.data===x.data&&(y.criadoEm||0)<(x.criadoEm||0)))).slice(-12)
       .map(y=>({y,pu:convPU(y.precoUnit,y.unidade||'un',un)})).filter(o=>isFinite(o.pu)&&o.pu>0);
