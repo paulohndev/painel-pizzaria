@@ -688,13 +688,12 @@ function calc(f,l,ym){
     if(l.faltasDias)r.desc.push(['Faltas',sal/30*l.faltasDias,`${N(l.faltasDias)} dia(s) × ${R(sal/30)}`]);
     if(l.atrasosHoras)r.desc.push(['Atrasos',vh*l.atrasosHoras,`${fH(l.atrasosHoras)} h × ${R(vh)}`]);
     r.noturno=noct;
-  }else if(f.vinculo==='diarista'){
-    const vd=l.valorDia!=null?l.valorDia:(f.valorDia||0);if(l.dias||vd)r.prov.push(['Dias / turnos trabalhados',(l.dias||0)*vd,`${N(l.dias||0)} × ${R(vd)}`]);
   }else{
     const ds=l.diasMoto||[],tot=ds.reduce((a,x)=>a+(x.valor||0),0);
-    if(ds.length)r.prov.push(['Diárias recebidas',tot,`${ds.length} dia${ds.length===1?'':'s'} trabalhado${ds.length===1?'':'s'}`]);
+    if(ds.length)r.prov.push([f.vinculo==='diarista'?'Dias / turnos trabalhados':'Diárias recebidas',tot,`${ds.length} dia${ds.length===1?'':'s'} trabalhado${ds.length===1?'':'s'}`]);
+    if(f.vinculo==='diarista'&&l.dias){const vd=l.valorDia!=null?l.valorDia:(f.valorDia||0);r.prov.push(['Dias lançados sem data',l.dias*vd,`${N(l.dias)} × ${R(vd)}`])}
     if(l.entregas||l.diarias){const ve=l.valorEntrega??f.valorEntrega??0,vdd=l.valorDiaria??f.valorDiaria??0;if(l.entregas)r.prov.push(['Entregas (lançamento antigo)',l.entregas*ve,'']);if(l.diarias)r.prov.push(['Diárias (lançamento antigo)',l.diarias*vdd,''])}
-    r.jaPago=ds.filter(x=>x.pago!==false).reduce((a,x)=>a+(x.valor||0),0);r.dias=ds.length;
+    r.jaPago=ds.filter(x=>x.pago!==false).reduce((a,x)=>a+(x.valor||0),0);r.dias=ds.length+(f.vinculo==='diarista'?(l.dias||0):0);
   }
   xProv(l).forEach(x=>{if(+x.v)r.prov.push([x.d||'Outros proventos',+x.v,''])});
   const cons=(l.consumo||[]).reduce((a,x)=>a+(x.valor||0),0);if(cons)r.desc.push(['Consumo na casa',cons,`${l.consumo.length} lançamento(s)`]);
