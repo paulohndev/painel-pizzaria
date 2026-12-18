@@ -403,6 +403,14 @@ FOLHA SEPARADA: CLT x DIARISTAS E MOTOBOYS (v2.24.0)
 - A ficha deles não mostra nada de CLT (férias, 13º, rescisão, salário-família, horas extras,
   pagamento em duas partes): só Diárias do mês, Cadastro, Histórico e Documentos.
 
+5º DIA ÚTIL: VOCÊ INFORMA O VALOR (v2.25.0)
+- O sistema não divide mais o salário sozinho. Na ficha do funcionário (ou direto na tabela
+  da Folha do mês), informe quanto vai pagar no 5º dia útil; o dia 20 fica com o que sobra
+  (total do mês menos o valor do dia 5).
+- No Cadastro há o campo opcional "Valor de sempre no 5º dia útil": se preencher, ele já vem
+  em todo mês (dá para mudar só naquele mês).
+- Os meses que já estavam pagos guardaram o valor que foi pago no dia 5, nada mudou neles.
+
 VIGIA E ALERTAS EM TEMPO REAL
 -----------------------------
 Dê dois cliques UMA VEZ em "Ligar vigia e alertas (Windows).bat".

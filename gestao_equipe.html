@@ -160,6 +160,7 @@ svg text{font-family:"Segoe UI",system-ui,Arial,sans-serif}
 @media (max-width:700px){#funcPage .fx{grid-template-columns:repeat(2,minmax(0,1fr))}#funcPage .fx .s2,#funcPage .fx .s4{grid-column:1/-1}#funcPage form.row{flex-wrap:wrap}#funcPage form.row input{flex:1 1 140px;min-width:0}}
 .fgrupos{display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap}.fgrupos .fg{flex:1 1 260px;text-align:left;border:2px solid #eadfd2;background:#fff;border-radius:18px;padding:12px 18px;cursor:pointer;font:inherit;transition:all .2s}
 .fgrupos .fg b{display:block;font-size:16px}.fgrupos .fg span{font-size:13px;color:var(--mut)}.fgrupos .fg.on{border-color:var(--red);background:#fbf3ec;box-shadow:0 4px 14px rgba(110,0,0,.08)}.fgrupos .fg.on b{color:var(--red)}
+.parc-in{display:flex;gap:6px;align-items:center;font-size:12.5px}.parc-in .parc-n{font-weight:600;min-width:52px}.parc-in input{width:110px;padding:5px 8px;font-size:13px}
 </style>
 <!--MARIA-FONTES--><style>.pbtn:not(.yel){display:none!important}#pastaBanner{display:none!important}</style><script>window.showDirectoryPicker=async()=>parent.__pastaServidor('equipe');</script><style id="maria-embutido">
 header nav#tabs{display:none!important}
@@ -458,7 +459,7 @@ rect.maria-x{transform-box:fill-box;transform-origin:0 50%;animation:cresceX .7s
     <div class="card">
       <h2>Parâmetros de cálculo (CLT)</h2>
       <div class="form-grid">
-        <span class="lbl">Pago no 5º dia útil (R$) <span class="muted">· 1ª quinzena (21 a 05), padrão para todos; a 2ª quinzena (06 a 20), com o resto do salário, sai no dia 20. A folha vai do dia 21 ao dia 20. Cada funcionário pode ter o seu valor no cadastro.</span></span><input data-c="valorP1" class="inp-yel">
+        <span class="lbl">Parte do salário da 1ª quinzena (R$) <span class="muted">· usada só para calcular o salário proporcional de quem entra ou sai no meio do mês. A folha vai do dia 21 ao dia 20. O valor pago no 5º dia útil você informa na ficha de cada funcionário.</span></span><input data-c="valorP1" class="inp-yel">
         <span class="lbl">Jornada mensal (horas) <span class="muted">· divisor do valor-hora</span></span><input data-c="jornada" class="inp-yel">
         <span class="lbl">Adicional noturno (%)</span><span class="pct"><input data-cp="pctNoturno" class="inp-yel">%</span>
         <span class="lbl">Hora extra comum (%)</span><span class="pct"><input data-cp="pctHE1" class="inp-yel">%</span>
@@ -608,7 +609,7 @@ function statusPasta(){const el=document.getElementById('pastaStatus');if(!el)re
     b.querySelector('button').textContent=ARQ.estado==='bloqueada'?'Conectar pasta':'Escolher pasta';b.querySelector('button').onclick=()=>conectarPasta(ARQ.estado!=='bloqueada')}
 }
 
-function aplicarDadosPasta(d){db=normalizar(d);try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}render()}
+function aplicarDadosPasta(d){db=normalizar(d);migrarDia5();try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}render()}
 
 /* ---------- cálculos ---------- */
 const somaX=a=>(a||[]).reduce((s,x)=>s+(+x.v||0),0);
@@ -669,7 +670,7 @@ function calc(f,l,ym){
 }
 function totaisMes(ym,filtro){const fs=funcsDoMes(ym).filter(filtro||(()=>true));let t={prov:0,desc:0,liq:0,noturno:0,consumo:0,n:fs.length,pagos:0,jaPago:0,saldo:0,p1:0,p2:0,p1f:0,p2f:0,porV:{clt:0,diarista:0,motoboy:0}};
   fs.forEach(f0=>{const{l:_l,f}=fDe(ym,f0),r=calc(f,lanc(ym,f.id));t.prov+=r.totProv;t.desc+=r.totDesc;t.liq+=r.liq;t.jaPago+=r.jaPago;
-    const pc=parcelas(f,lanc(ym,f.id),r,ym);if(pc){t.p1+=pc.p1;t.p2+=pc.p2;if(!pc.p1pago)t.p1f+=pc.p1;if(!pc.p2pago)t.p2f+=pc.p2;t.saldo+=(pc.p1pago?0:pc.p1)+(pc.p2pago?0:pc.p2)}else t.saldo+=lanc(ym,f.id).pago?0:r.saldo;t.noturno+=r.noturno;t.consumo+=r.consumo;t.porV[f.vinculo]=(t.porV[f.vinculo]||0)+r.liq;if(lanc(ym,f.id).pago)t.pagos++});return t}
+    const pc=parcelas(f,lanc(ym,f.id),r,ym);if(pc&&!pc.info&&!pc.p1pago)t.semD5=(t.semD5||0)+1;if(pc){t.p1+=pc.p1;t.p2+=pc.p2;if(!pc.p1pago)t.p1f+=pc.p1;if(!pc.p2pago)t.p2f+=pc.p2;t.saldo+=(pc.p1pago?0:pc.p1)+(pc.p2pago?0:pc.p2)}else t.saldo+=lanc(ym,f.id).pago?0:r.saldo;t.noturno+=r.noturno;t.consumo+=r.consumo;t.porV[f.vinculo]=(t.porV[f.vinculo]||0)+r.liq;if(lanc(ym,f.id).pago)t.pagos++});return t}
 
 /* ---------- navegação ---------- */
 let aba='folha',mesVer=db.mesAtual,funcAtual=null,segEq='ativos',folhaGrupo='clt';
@@ -715,7 +716,7 @@ function rFolha(){
   if(ehC){
   $('fKpis').innerHTML=[
     ['Total da folha',R(t.liq),`${t.n} funcionário${t.n===1?'':'s'}`+(ta?` · ${t.liq>=ta.liq?'+':''}${R(t.liq-ta.liq)} vs. ${fMesC(antMes(mesVer))}`:'')],
-    ...(t.p1||t.p2?[[`5º dia útil · ${fD(datasParc(mesVer).d1).slice(0,5)}`,R(t.p1),t.p1f>0.004?`falta pagar ${R(t.p1f)} · com proventos e descontos`:'✓ tudo pago'],[`Dia 20 · ${fD(datasParc(mesVer).d2).slice(0,5)}`,R(t.p2),t.p2f>0.004?`falta pagar ${R(t.p2f)} · resto do salário`:'✓ tudo pago']]:[]),
+    ...(t.n?[[`5º dia útil · ${fD(datasParc(mesVer).d1).slice(0,5)}`,R(t.p1),t.semD5?`${t.semD5} sem valor informado`:t.p1f>0.004?`falta pagar ${R(t.p1f)}`:'✓ tudo pago'],[`Dia 20 · ${fD(datasParc(mesVer).d2).slice(0,5)}`,R(t.p2),t.p2f>0.004?`falta pagar ${R(t.p2f)} · o que sobra do mês`:'✓ tudo pago']]:[]),
     ['Ainda a pagar',R(t.saldo),`${t.pagos} de ${t.n} com tudo pago`],
     ['Total de proventos',R(t.prov),`adicional noturno: ${R(t.noturno)}`],
     ['Total de descontos',R(t.desc),`consumo na casa: ${R(t.consumo)}`]
@@ -872,15 +873,16 @@ function rFunc(){
         ${r.saldo<0?'<p class="muted">Saldo negativo: o funcionário deve esse valor (ex.: consumo maior que o que falta receber).</p>':''}
       ${fx.vinculo==='clt'?`<p class="muted">Valor-hora: ${R(r.vh)} (${R(fx.salario)} ÷ ${C().jornada} h). Controle interno: INSS e IR seguem a folha do contador.</p>`:''}
       ${l.holerite?`<div class="parc-box" style="background:#f3f8ff;border-color:#cfe0fb"><b>Holerite do contador${l.holerite.competencia?' ('+fMes(l.holerite.competencia)+')':''}</b><div style="font-size:13.5px;margin-top:4px">Líquido no holerite: <b>${R(l.holerite.liquido)}</b> · no sistema: <b>${R(r.liq)}</b>${Math.abs(l.holerite.liquido-r.liq)>0.5?` <span class="up">(diferença de ${R(r.liq-l.holerite.liquido)}: pode ser proporcional, consumo ou descontos lançados só aqui)</span>`:' <span class="st ok" style="font-size:11px">confere</span>'}</div>${l.legaisItens?`<div class="muted" style="font-size:12.5px;margin-top:2px">Descontos legais: ${l.legaisItens.map(x=>esc(x.d)+' '+R(x.v)).join(' · ')}</div>`:''}<div class="muted" style="font-size:12px;margin-top:2px">Importado em ${fD(l.holerite.em)} · ${esc(l.holerite.arquivo||'')}</div></div>`:''}
-      ${(()=>{const pc=parcelas(fx,l,r,mesFunc);if(!pc)return'';return `<div class="parc-box"><h3 style="margin:0 0 8px">Pagamento em duas partes</h3>
-        <div class="parc-l ${pc.p1pago?'ok':''}"><div><b>5º dia útil</b> <span class="muted">(${fD(pc.d1)}) · 1ª quinzena, ${fD(pc.P.qa[0]).slice(0,5)} a ${fD(pc.P.qa[1]).slice(0,5)}${pc.qa&&pc.qa.fr<1?` · ${pc.qa.d} de ${pc.qa.tot} dias`:''}</span>
-          <div class="muted" style="font-size:13px;margin-top:2px">${R(pc.sal1)} do salário${pc.extras>0.004?` + proventos ${R(pc.extras)}`:''}${pc.descs>0.004?` − descontos ${R(pc.descs)}`:''} = <b style="color:var(--ink)">${R(pc.p1)}</b></div>
-          <div class="row" style="gap:6px;margin-top:6px;font-size:13px"><span class="muted">Parte do salário neste dia:</span><input class="inp-yel" style="width:100px" ${pc.p1pago?'disabled':''} value="${vIn(pc.fixo)}" onchange="setP1(this.value)" title="Só para este mês. O valor de sempre fica no cadastro do funcionário.">${l.p1v!=null&&!pc.p1pago?`<a href="#" onclick="event.preventDefault();setP1('')">voltar ao do cadastro</a>`:''}</div></div>
-          <label class="parc ${pc.p1pago?'ok':''}"><input type="checkbox" ${pc.p1pago?'checked':''} onchange="pagarParc('${fx.id}',1,this.checked,'${mesFunc}')"><span>${pc.p1pago?'Pago em '+fD(pc.p1em):'Dar baixa'}</span></label></div>
-        <div class="parc-l ${pc.p2pago?'ok':''}"><div><b>Dia 20</b> <span class="muted">(${fD(pc.d2)}) · 2ª quinzena, ${fD(pc.P.qb[0]).slice(0,5)} a ${fD(pc.P.qb[1]).slice(0,5)}${pc.qb&&pc.qb.fr<1?` · ${pc.qb.d} de ${pc.qb.tot} dias`:''}</span>
-          <div class="muted" style="font-size:13px;margin-top:2px">resto do salário${pc.qb&&pc.qb.fr<1?' (proporcional)':''} = <b style="color:var(--ink)">${R(pc.p2)}</b></div></div>
+      ${(()=>{const pc=parcelas(fx,l,r,mesFunc);if(!pc)return'';const trav=pc.p1pago||fechada;return `<div class="parc-box"><h3 style="margin:0 0 8px">Pagamento em duas partes</h3>
+        <div class="parc-l ${pc.p1pago?'ok':''}"><div><b>5º dia útil</b> <span class="muted">(${fD(pc.d1)})</span>
+          <div class="row" style="gap:8px;margin-top:6px;font-size:13.5px"><span>Quanto vai pagar neste dia:</span><input class="inp-yel" inputmode="decimal" style="width:110px;font-weight:700" ${trav?'disabled':''} value="${pc.info?vIn(pc.p1):''}" placeholder="R$" onchange="setDia5(this.value)"></div>
+          <div class="muted" style="font-size:12.5px;margin-top:4px">${pc.info?(pc.origem==='cad'?`valor de sempre do cadastro${trav?'':' · pode mudar só para este mês'}`:(fx.dia5!=null&&fx.dia5!==''&&!trav?`só neste mês · <a href="#" onclick="event.preventDefault();setDia5('')">voltar ao do cadastro (${R(+fx.dia5)})</a>`:'')):'<span class="up">Informe o valor para saber quanto sobra para o dia 20.</span>'}</div></div>
+          <label class="parc ${pc.p1pago?'ok':''}"><input type="checkbox" ${pc.p1pago?'checked':''} ${!pc.info&&!pc.p1pago?'disabled':''} onchange="pagarParc('${fx.id}',1,this.checked,'${mesFunc}')"><span>${pc.p1pago?'Pago em '+fD(pc.p1em):'Dar baixa'}</span></label></div>
+        <div class="parc-l ${pc.p2pago?'ok':''}"><div><b>Dia 20</b> <span class="muted">(${fD(pc.d2)})</span>
+          <div style="font-size:13.5px;margin-top:4px">o que sobra: ${R(pc.liq)} − ${R(pc.p1)} = <b style="color:${pc.excede?'var(--bad)':'var(--ink)'}">${R(pc.p2)}</b></div>
+          ${pc.excede?'<div class="up" style="font-size:12.5px">O valor do dia 5 passou do total do mês.</div>':''}</div>
           <label class="parc ${pc.p2pago?'ok':''}"><input type="checkbox" ${pc.p2pago?'checked':''} onchange="pagarParc('${fx.id}',2,this.checked,'${mesFunc}')"><span>${pc.p2pago?'Pago em '+fD(pc.p2em):'Dar baixa'}</span></label></div>
-        <p class="muted" style="margin:6px 0 0;font-size:12.5px">Proventos e descontos entram no 5º dia útil; ao dar baixa nele, os da lista ficam marcados. O valor de sempre do 5º dia útil fica no cadastro do funcionário.</p></div>`})()}
+        <p class="muted" style="margin:6px 0 0;font-size:12.5px">Você decide quanto paga no 5º dia útil; o sistema só calcula o resto (total do mês ${R(pc.liq)} menos o que saiu no dia 5).</p></div>`})()}
       <div class="row" style="margin-top:10px">${fx.vinculo==='clt'?'':fechada?(l.pago?`<span class="st ok">Pago em ${fD(l.pagoEm)}</span>`:'<span class="st warn">Não marcado como pago</span>'):`<label style="flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--ink)"><input type="checkbox" ${l.pago?'checked':''} onchange="setPago(this.checked)"> Pago${l.pago&&l.pagoEm?' em '+fD(l.pagoEm):''}</label>`}
         <button class="btn sm sec" style="margin-left:auto" onclick="imprimirRecibos('${mesFunc}','${f.id}')">Imprimir recibo</button></div>
     </div>
@@ -895,11 +897,11 @@ function rFunc(){
         <div class="s2">${cad('demissao',f.vinculo==='clt'?'Desligamento':'Saiu em','date')}</div>
         ${htmlExpCad(f)}</div>`)}
       ${sec('Quanto e como recebe',`<div class="fx">
-        ${f.vinculo==='clt'?`<div class="s2">${cad('salario','Salário mensal (R$)','text','inputmode="decimal" class="inp-yel"')}</div><div class="s2"><label>Pago no 5º dia útil (R$)<input inputmode="decimal" class="inp-yel" value="${f.parte1!=null&&f.parte1!==''?vIn(f.parte1):''}" placeholder="${vIn(C().valorP1??1000)} (padrão)" title="Parte do salário paga no 5º dia útil. O resto sai no dia 20." onchange="setF('parte1',this.value)"></label></div><div class="s2"><label>Filhos com salário-família<input type="number" min="0" step="1" value="${f.filhosSF||''}" placeholder="0" title="Filhos menores de 14 anos ou inválidos" onchange="setF('filhosSF',this.value)"></label></div>`:''}
+        ${f.vinculo==='clt'?`<div class="s2">${cad('salario','Salário mensal (R$)','text','inputmode="decimal" class="inp-yel"')}</div><div class="s2"><label>Valor de sempre no 5º dia útil (R$, opcional)<input inputmode="decimal" class="inp-yel" value="${f.dia5!=null&&f.dia5!==''?vIn(f.dia5):''}" placeholder="informar todo mês" title="Se preencher, este valor já vem no 5º dia útil de cada mês (dá para mudar no mês). O dia 20 fica com o que sobrar." onchange="setF('dia5',this.value)"></label></div><div class="s2"><label>Filhos com salário-família<input type="number" min="0" step="1" value="${f.filhosSF||''}" placeholder="0" title="Filhos menores de 14 anos ou inválidos" onchange="setF('filhosSF',this.value)"></label></div>`:''}
         ${f.vinculo!=='clt'?`<div class="s2">${cad('valorDia',f.vinculo==='diarista'?'Valor por dia/turno (R$)':'Valor padrão da diária (R$, opcional)','text','inputmode="decimal" class="inp-yel"')}</div>`:''}
         ${f.vinculo!=='clt'?`<p class="muted s4" style="margin:0">Em "Diárias do mês" você lança cada dia com a data e quanto ele recebeu. O valor acima já vem preenchido para agilizar${f.vinculo==='motoboy'?' (motoboy pode variar a cada dia)':''}. Sem férias, 13º, FGTS ou salário fixo.</p>`:''}
         <div class="s2">${cad('pix','Chave Pix')}</div></div>
-        ${f.vinculo==='clt'?'<p class="muted" style="margin:8px 0 0">No 5º dia útil sai o valor acima mais todos os extras do mês; no dia 20, o resto do salário.</p>':''}`)}
+        ${f.vinculo==='clt'?'<p class="muted" style="margin:8px 0 0">No 5º dia útil sai o valor que você informar; no dia 20, o que sobrar do total do mês.</p>':''}`)}
       ${sec('Folgas',`<div class="fx">${htmlEscCad(f)}</div>`)}
       ${sec('Contato e documentos pessoais',`<div class="fx"><div class="s2">${cad('cpf','CPF')}</div><div class="s2">${cad('telefone','Telefone')}</div>
         <label class="s4">Observações<textarea rows="2" onchange="setF('obs',this.value)">${esc(f.obs)}</textarea></label></div>`)}
@@ -937,19 +939,29 @@ function feriados(y){if(_fer[y])return _fer[y];const s=new Set(['01-01','03-06',
 function diaUtil(iso){const d=new Date(iso+'T12:00');return d.getDay()!==0&&!feriados(d.getFullYear()).has(iso)}
 function quintoUtil(ym){let n=0;const[y,m]=ym.split('-').map(Number);for(let d=1;d<=31;d++){const iso=isoDe(new Date(y,m-1,d));if(iso.slice(0,7)!==ym)break;if(diaUtil(iso)&&++n===5)return iso}return ym+'-05'}
 const datasParc=ym=>({d1:quintoUtil(ym),d2:ym+'-20'});
-function parcelas(f,l,r,ym){if(!f||f.vinculo!=='clt')return null;ym=ym||r.ym;const sal=r.salCheio!=null?r.salCheio:((r.prov[0]||[0,0])[1]||0),v=valoresQ(f,l,sal),pp=r.prop;
+/* valor do 5º dia útil: o dono informa (no mês, ou um valor de sempre no cadastro); o dia 20 é o que sobra */
+function parcelasAuto(f,l,r,ym){if(!f||f.vinculo!=='clt')return null;ym=ym||r.ym;const sal=r.salCheio!=null?r.salCheio:((r.prov[0]||[0,0])[1]||0),v=valoresQ(f,l,sal),pp=r.prop;
   const fa=pp&&pp.qa?pp.qa.fr:1,fb=pp&&pp.qb?pp.qb.fr:1,sA=pp&&pp.dias!=null?(r.prov[0][1]*v.vA/(sal||1)):v.vA*fa,sB=pp&&pp.dias!=null?(r.prov[0][1]-sA):v.vB*fb;
   const base=(r.prov[0]||[0,0])[1]||0;let p2=Math.round(sB*100)/100,p1=Math.round((r.liq-p2)*100)/100;if(p1<0){p2=Math.max(0,Math.round((p2+p1)*100)/100);p1=0}
   const dt=datasParc(ym),P=periodo(ym);
   return{p1,p2,fixo:v.fixo,sal1:Math.round(sA*100)/100,sal2:p2,base,qa:pp&&pp.qa,qb:pp&&pp.qb,P,d1:dt.d1,d2:dt.d2,extras:r.totProv-base,descs:r.totDesc,p1pago:!!l.p1pago,p2pago:!!l.p2pago,p1em:l.p1em||'',p2em:l.p2em||''}}
+function dia5De(f,l){if(l&&l.dia5!=null&&l.dia5!=='')return{v:+l.dia5,origem:'mes'};if(f&&f.dia5!=null&&f.dia5!=='')return{v:+f.dia5,origem:'cad'};return{v:null,origem:''}}
+function parcelas(f,l,r,ym){if(!f||f.vinculo!=='clt')return null;ym=ym||r.ym;const dt=datasParc(ym),P=periodo(ym),d5=dia5De(f,l);
+  const liq=Math.round(r.liq*100)/100,p1=d5.v!=null?Math.round(d5.v*100)/100:0,p2=Math.round((liq-p1)*100)/100;
+  return{p1,p2,info:d5.v!=null,origem:d5.origem,excede:p2<-0.004,liq,P,d1:dt.d1,d2:dt.d2,p1pago:!!l.p1pago,p2pago:!!l.p2pago,p1em:l.p1em||'',p2em:l.p2em||''}}
+/* meses já pagos antes desta mudança guardam o valor que foi pago no dia 5 */
+function migrarDia5(){let n=0;Object.entries(db.folhas||{}).forEach(([ym,fo])=>Object.entries(fo.itens||{}).forEach(([id,l])=>{if(l.dia5!=null||!(l.p1pago||fo.status==='fechada'))return;
+  const f=fo.status==='fechada'&&l._func?l._func:func(id);if(!f||f.vinculo!=='clt')return;try{const pc=parcelasAuto(f,l,calc(f,l,ym),ym);if(pc){l.dia5=pc.p1;n++}}catch(e){}}));if(n)salvar();return n}
 function pagarParc(id,n,on,ym){ym=ym||mesVer;const l=lanc(ym,id,true);l['p'+n+'pago']=on;l['p'+n+'em']=on?hoje():'';
   if(n===1&&on){(l.provs||[]).forEach(x=>{if(!x.ok){x.ok=true;x.em=hoje()}});(l.descs||[]).forEach(x=>{if(!x.ok){x.ok=true;x.em=hoje()}})}
   const f=func(id);if(f&&f.vinculo==='clt'){l.pago=!!(l.p1pago&&l.p2pago);l.pagoEm=l.pago?(l.p2em||hoje()):''}mudou();toast(on?(n===1?'Parte do 5º dia útil paga':'Parte do dia 20 paga'):'Baixa desfeita')}
 function okX(k,i,on){const l=lanc(mesFunc,funcAtual,true),x=(l[k]||[])[i];if(!x)return;x.ok=on;x.em=on?hoje():'';mudou()}
-function setP1(v){const l=lanc(mesFunc,funcAtual,true);if(String(v).trim()===''){l.p1v=null}else{const n=num(v);if(!(n>=0))return toast('Valor inválido');l.p1v=Math.round(n*100)/100}mudou()}
+function setDia5(v,id,ym){id=id||funcAtual;ym=ym||mesFunc;const l=lanc(ym,id,true);if(String(v).trim()===''){delete l.dia5}else{const n=num(v);if(!(n>=0))return toast('Valor inválido');l.dia5=Math.round(n*100)/100}mudou()}
+const setP1=v=>setDia5(v);
 function parcHTML(f,l,r,ym,compacto){const pc=parcelas(f,l,r,ym);if(!pc)return'';const id=f.id;
   const ck=(n,on,v,dt,em)=>`<label class="parc ${on?'ok':''}" title="${n===1?'5º dia útil':'Dia 20'} (${fD(dt)})${on&&em?' · pago em '+fD(em):' · clique para dar baixa'}"><input type="checkbox" ${on?'checked':''} onchange="pagarParc('${id}',${n},this.checked,'${ym}')"><span class="parc-n">${n===1?'5º útil':'Dia 20'}</span><b class="parc-v">${R(v)}</b><span class="muted">${on?(em?'pago '+fD(em).slice(0,5):'pago'):'vence '+fD(dt).slice(0,5)}</span></label>`;
-  return compacto?`<div class="parcs">${ck(1,pc.p1pago,pc.p1,pc.d1,pc.p1em)}${ck(2,pc.p2pago,pc.p2,pc.d2,pc.p2em)}</div>`:pc}
+  if(compacto&&!pc.info&&!pc.p1pago&&!pc.p2pago)return `<div class="parcs"><div class="parc-in"><span class="parc-n">5º útil</span><input class="inp-yel" inputmode="decimal" placeholder="quanto paga?" onchange="setDia5(this.value,'${id}','${ym}')" title="Quanto você vai pagar no 5º dia útil (${fD(pc.d1)}). O dia 20 fica com o que sobrar."></div><span class="muted" style="font-size:12px">Dia 20: o que sobrar de ${R(pc.liq)}</span></div>`;
+  return compacto?`<div class="parcs">${ck(1,pc.p1pago,pc.p1,pc.d1,pc.p1em)}${ck(2,pc.p2pago,pc.p2,pc.d2,pc.p2em)}${pc.excede?'<span class="up" style="font-size:12px">dia 5 maior que o total do mês</span>':''}</div>`:pc}
 
 
 /* ---------- documentos do funcionário (registro, atestados, holerites...) guardados na pasta ---------- */
@@ -1072,7 +1084,7 @@ function setPago(on){const l=lanc(mesFunc,funcAtual,true);l.pago=on;l.pagoEm=on?
 function addConsumo(){const v=num($('cValor').value),d=$('cDesc').value.trim();if(!(v>0))return toast('Informe o valor');const l=lanc(mesFunc,funcAtual,true);
   l.consumo.push({data:$('cData').value||hoje(),desc:d||'Consumo',valor:Math.round(v*100)/100});mudou();toast('Consumo lançado');setTimeout(()=>$('cDesc')&&$('cDesc').focus(),30)}
 function remConsumo(i){const l=lanc(mesFunc,funcAtual,true),c=l.consumo[i];confirmar('Remover consumo?',`${c.desc} — ${R(c.valor)} em ${fD(c.data)}.`,()=>{l.consumo.splice(i,1);mudou()},'Remover')}
-function setF(k,v){const f=func(funcAtual);if(k==='parte1'){if(String(v).trim()===''){delete f.parte1;return mudou()}const n=num(v);if(!(n>=0))return toast('Valor inválido');f.parte1=Math.round(n*100)/100;return mudou()}if(k==='filhosSF'){const n=parseInt(v,10);f.filhosSF=n>0?n:0;return mudou()}if(['salario','valorDia','valorEntrega','valorDiaria'].includes(k)){const n=num(v);if(String(v).trim()!==''&&!(n>=0))return toast('Valor inválido');f[k]=n>0?n:0}
+function setF(k,v){const f=func(funcAtual);if(k==='dia5'){if(String(v).trim()===''){delete f.dia5;return mudou()}const n=num(v);if(!(n>=0))return toast('Valor inválido');f.dia5=Math.round(n*100)/100;return mudou()}if(k==='parte1'){if(String(v).trim()===''){delete f.parte1;return mudou()}const n=num(v);if(!(n>=0))return toast('Valor inválido');f.parte1=Math.round(n*100)/100;return mudou()}if(k==='filhosSF'){const n=parseInt(v,10);f.filhosSF=n>0?n:0;return mudou()}if(['salario','valorDia','valorEntrega','valorDiaria'].includes(k)){const n=num(v);if(String(v).trim()!==''&&!(n>=0))return toast('Valor inválido');f[k]=n>0?n:0}
   else if(k==='nome'){if(!v.trim())return toast('O nome não pode ficar vazio');f.nome=v.trim();delete f.novo}else f[k]=v;
   if(k==='demissao'&&!v)f.demissao='';mudou()}
 function demitir(){const f=func(funcAtual);
@@ -1409,6 +1421,7 @@ function removerExemplos(){const ids=db.funcionarios.filter(f=>f.demo).map(f=>f.
   confirmar('Remover exemplos?',`${ids.length} funcionários de exemplo serão removidos, com seus lançamentos.`,()=>{db.funcionarios=db.funcionarios.filter(f=>!f.demo);Object.values(db.folhas).forEach(fo=>ids.forEach(id=>delete fo.itens[id]));if(ids.includes(funcAtual)){funcAtual=null;aba='equipe'}mudou();toast('Exemplos removidos')},'Remover')}
 
 window.addEventListener('storage',e=>{if(e.key===KEY){db=carregar();render()}});
+try{migrarDia5()}catch(e){}
 render();iniciarPasta();
 </script>
 <script>(function(){var APP="equipe",APPN="Equipe e folha",DESC={"folha": "Quanto cada um recebe neste mês.", "equipe": "Quem trabalha na Mariá, folgas, experiência e escala.", "hist": "As folhas fechadas dos meses anteriores.", "dec": "As parcelas do 13º de cada funcionário.", "fer": "Férias vencidas, a vencer e programadas.", "conf": "Regras da folha e cópias de segurança."};
