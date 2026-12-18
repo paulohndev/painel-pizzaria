@@ -386,6 +386,14 @@ CARDÁPIO > COMBOS MAIS ORGANIZADOS (v2.22.0)
 - "Bebidas e produtos de revenda" virou um quadro próprio, com quanto sobra avulso e em
   quais combos cada produto entra.
 
+EQUIPE MAIS ORGANIZADA (v2.23.0)
+- A ficha de cada funcionário agora tem um resumo no topo (função, desde quando, salário,
+  folgas e quanto recebe no mês, com o 5º dia útil e o dia 20 pagos ou a pagar) e abas:
+  Folha do mês (o que lançar, à esquerda, e quanto recebe, à direita), Cadastro (separado em
+  Trabalho, Quanto e como recebe, Folgas e Contato), Férias e histórico, e Documentos.
+- Na Folha do mês, a coluna de pagamento ficou em uma linha por parte (5º útil / Dia 20),
+  com o valor e se já foi pago. "Lançar / ver" virou "Abrir".
+
 VIGIA E ALERTAS EM TEMPO REAL
 -----------------------------
 Dê dois cliques UMA VEZ em "Ligar vigia e alertas (Windows).bat".

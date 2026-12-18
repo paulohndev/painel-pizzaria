@@ -152,6 +152,12 @@ svg text{font-family:"Segoe UI",system-ui,Arial,sans-serif}
 .chk-x{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:6px;font-weight:400!important;color:var(--ink)}
 .doc-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.doc-form label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;color:var(--mut)}
 .chipx.on{background:var(--yel);border-color:var(--yel);font-weight:600}
+.fhead-card .fh-info{color:var(--mut);font-size:14px;margin:8px 0 2px}.fhead-card .fh-mes{font-size:14.5px;margin-top:4px}
+.fsubs{margin-top:14px;max-width:100%;overflow-x:auto}.fsubs button{white-space:nowrap;padding:8px 16px;font-size:13.5px}
+.fsec{border-top:1px solid #efe5da;padding-top:12px;margin-top:14px}.fsec:first-of-type{border-top:0;margin-top:6px;padding-top:0}.fsec>h3{margin:0 0 10px;font-size:15.5px}
+@media (max-width:900px){#funcPage .grid{grid-template-columns:1fr!important}}
+.parcs{min-width:250px}.parc .parc-n{min-width:52px;font-weight:600}.parc .parc-v{min-width:82px;text-align:right}.parc{align-items:center!important;white-space:nowrap}
+@media (max-width:700px){#funcPage .fx{grid-template-columns:repeat(2,minmax(0,1fr))}#funcPage .fx .s2,#funcPage .fx .s4{grid-column:1/-1}#funcPage form.row{flex-wrap:wrap}#funcPage form.row input{flex:1 1 140px;min-width:0}}
 </style>
 <!--MARIA-FONTES--><style>.pbtn:not(.yel){display:none!important}#pastaBanner{display:none!important}</style><script>window.showDirectoryPicker=async()=>parent.__pastaServidor('equipe');</script><style id="maria-embutido">
 header nav#tabs{display:none!important}
@@ -668,7 +674,8 @@ let aba='folha',mesVer=db.mesAtual,funcAtual=null,segEq='ativos';
 function irAba(t){aba=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t||((t==='func'||t==='resc')&&b.dataset.tab==='equipe')));
   ['folha','equipe','func','resc','hist','dec','fer','conf'].forEach(k=>$('tab-'+k).classList.toggle('hidden',k!==t));render();window.scrollTo({top:0})}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)irAba(b.dataset.tab)});
-function abrirFunc(id){funcAtual=id;irAba('func')}
+let funcSub='mes';
+function abrirFunc(id){funcAtual=id;funcSub='mes';irAba('func')}
 function render(){
   $('demoBanner').classList.toggle('show',db.funcionarios.some(f=>f.demo));
   const fimP=periodo(db.mesAtual).fim;$('viradaBanner').classList.toggle('show',hoje()>fimP);
@@ -712,7 +719,7 @@ function rFolha(){
     h+=g.map(f=>{const l=lanc(mesVer,f.id),r=calc(f,l);return `<tr><td><a href="#" onclick="event.preventDefault();abrirFunc('${f.id}')"><b>${esc(f.nome)}</b></a>${f.demissao&&f.demissao<=fimMes(mesVer)?' <span class="tag off">desligado '+fD(f.demissao)+'</span>':''}${r.prop?` <span class="tag" title="Salário de ${R(r.salCheio)}: ${txtProp(r.prop)}">proporcional · ${R(r.salProp)}</span>`:''}</td><td class="muted">${esc(f.funcao||'')}${f.vinculo==='motoboy'?` · ${r.dias||0} diária${r.dias===1?'':'s'}`:''}</td>
       <td class="r">${R(r.totProv)}</td><td class="r">${r.noturno?R(r.noturno):'—'}</td><td class="r">${r.consumo?R(r.consumo):'—'}</td><td class="r">${r.totDesc?R(r.totDesc):'—'}</td><td class="r"><b>${R(r.saldo)}</b>${r.jaPago?`<br><span class="muted">${R(r.jaPago)} já pago</span>`:''}</td>
       <td>${f.vinculo==='clt'?parcHTML(f,l,r,mesVer,true):fechada?(l.pago?'<span class="st ok">Pago</span>':'<span class="st warn">Não</span>'):`<label style="flex-direction:row;align-items:center;gap:6px;font-weight:400;color:var(--ink)"><input type="checkbox" ${l.pago?'checked':''} onchange="marcarPago('${f.id}',this.checked)">${l.pago&&l.pagoEm?fD(l.pagoEm).slice(0,5):''}</label>`}</td>
-      <td class="r"><button class="icon" onclick="abrirFunc('${f.id}')">Lançar / ver</button></td></tr>`}).join('')});
+      <td class="r"><button class="icon" onclick="abrirFunc('${f.id}')">Abrir ›</button></td></tr>`}).join('')});
   h+=`<tr class="grp"><td colspan="2">Total da folha${t.jaPago?` <span class="muted" style="font-weight:400">(custo ${R(t.liq)}, sendo ${R(t.jaPago)} já pagos nas diárias)</span>`:''}</td><td class="r">${R(t.prov)}</td><td class="r">${R(t.noturno)}</td><td class="r">${R(t.consumo)}</td><td class="r">${R(t.desc)}</td><td class="r">${R(t.liq-t.jaPago)}</td><td colspan="2"></td></tr>`;
   $('tFolha').innerHTML=h;
 }
@@ -801,7 +808,7 @@ function rFunc(){
     </div>`;
   else if(fx.vinculo==='diarista')campos=`<div class="fx">${inp('dias','Dias / turnos trabalhados',vIn(l.dias),'0','num')}${inp('valorDia','Valor por dia (R$)',l.valorDia!=null?vIn(l.valorDia):'',vIn(f.valorDia)+' (cadastro)','num')}</div>`;
   else{const ds=(l.diasMoto||[]).map((d,i)=>({...d,i})).sort((a,b)=>a.data.localeCompare(b.data)),ult=(l.diasMoto||[]).slice(-1)[0];
-    campos=`<h3 style="margin-top:0">Diárias do mês</h3><table>${ds.map(d=>`<tr><td>${fD(d.data)} <span class="muted">${['dom','seg','ter','qua','qui','sex','sáb'][new Date(d.data+'T12:00').getDay()]}</span></td><td class="r"><b>${R(d.valor)}</b></td><td class="muted">${esc(d.obs||'')}</td>
+    campos=`<table>${ds.map(d=>`<tr><td>${fD(d.data)} <span class="muted">${['dom','seg','ter','qua','qui','sex','sáb'][new Date(d.data+'T12:00').getDay()]}</span></td><td class="r"><b>${R(d.valor)}</b></td><td class="muted">${esc(d.obs||'')}</td>
       <td>${fechada?(d.pago!==false?'já pago':'<span class="up">a pagar</span>'):`<label style="flex-direction:row;align-items:center;gap:6px;font-weight:400;color:var(--ink)"><input type="checkbox" ${d.pago!==false?'checked':''} onchange="pagoDia(${d.i},this.checked)">já pago</label>`}</td>
       <td class="r">${fechada?'':`<button class="icon del" onclick="remDia(${d.i})">✕</button>`}</td></tr>`).join('')||'<tr><td class="muted">Nenhuma diária lançada neste mês.</td></tr>'}
       ${ds.length?`<tr><td><b>${ds.length} dia${ds.length===1?'':'s'}</b></td><td class="r"><b>${R(ds.reduce((a,d)=>a+d.valor,0))}</b></td><td colspan="3"></td></tr>`:''}</table>
@@ -809,35 +816,27 @@ function rFunc(){
       <p class="muted" style="margin:6px 0 0">Depois de lançar, a data avança para o dia seguinte e o valor repete o último, para agilizar.</p>`}`}
   const hist=Object.keys(db.folhas).sort().reverse().filter(m=>db.folhas[m].itens[f.id]||(db.folhas[m].status!=='fechada'&&ativoNoMes(f,m)));
   const cad=(k,lbl,tipo='text',extra='')=>`<label>${lbl}<input type="${tipo}" data-f="${k}" value="${esc(tipo==='text'&&['salario','valorDia','valorEntrega','valorDiaria'].includes(k)?vIn(f[k]):f[k]??'')}" ${extra} onchange="setF('${k}',this.value)"></label>`;
-  $('funcPage').innerHTML=`
-  <div class="card"><div class="row" style="justify-content:space-between">
-    <div class="row"><button class="btn sm sec" onclick="irAba('equipe')">← Equipe</button><h2 style="margin:0;font-size:20px">${esc(f.nome)||'Novo funcionário'}</h2>${tagV(f)}${tagExp(f)}${desligado(f)?'<span class="tag off">desligado</span>':''}</div>
-    <div class="row">${f.vinculo==='clt'&&f.admissao?`<button class="btn sm" onclick="abrirRescisao('${f.id}')">${f.demissao?'Ver/refazer rescisão':'Calcular rescisão'}</button>`:''}${f.demissao?`<button class="btn sm sec" onclick="reativar()">Reativar</button>`:`<button class="btn sm sec" onclick="demitir()">Registrar desligamento</button>`}<button class="btn sm danger" onclick="excluirFunc()">Excluir</button></div></div></div>
-  <div class="grid" style="grid-template-columns:1.25fr 1fr;align-items:start">
-   <div>
-    <div class="card">
-      <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Lançamentos de</h2><select onchange="mesFunc=this.value;rFunc()" style="font-weight:600">${hist.map(m=>`<option value="${m}" ${m===mesFunc?'selected':''}>${fMes(m)}${db.folhas[m].status==='fechada'?' (fechada)':''}</option>`).join('')||`<option>${fMes(mesFunc)}</option>`}</select></div>
+  const pcH=parcelas(fx,l,r,mesFunc),nDocs=(f.docs||[]).length;
+  if(!['mes','cad','hist','docs'].includes(funcSub))funcSub='mes';
+  const mesTxt=fMes(mesFunc),stPag=fx.vinculo==='clt'&&pcH?`5º dia útil ${pcH.p1pago?'<span class="st ok">pago</span>':'<span class="st warn">a pagar</span>'} · dia 20 ${pcH.p2pago?'<span class="st ok">pago</span>':'<span class="st warn">a pagar</span>'}`:(l.pago?'<span class="st ok">pago</span>':(r.saldo>0.004?'<span class="st warn">a pagar</span>':''));
+  const subs=[['mes','Folha do mês'],['cad','Cadastro'],['hist',fx.vinculo==='clt'?'Férias e histórico':'Histórico'],['docs',`Documentos${nDocs?' ('+nDocs+')':''}`]];
+  const sec=(t,h)=>`<div class="fsec"><h3>${t}</h3>${h}</div>`;
+  let corpo='';
+  if(funcSub==='mes')corpo=`
+  <div class="grid" style="grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start">
+   <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">O que lançar no mês</h2><select onchange="mesFunc=this.value;rFunc()" style="font-weight:600">${hist.map(m=>`<option value="${m}" ${m===mesFunc?'selected':''}>${fMes(m)}${db.folhas[m].status==='fechada'?' (fechada)':''}</option>`).join('')||`<option>${fMes(mesFunc)}</option>`}</select></div>
       ${fechada?'<div class="lock">🔒 Esta folha está fechada. Para alterar, reabra a folha na aba "Folha do mês".</div>':''}
       ${!naFolha&&!fechada?'<div class="lock">Este funcionário não está ativo neste mês (veja as datas de admissão e desligamento).</div>':''}
-      ${campos}
-      <div class="fx" style="margin-top:10px">
-        ${extrasHTML('provs',l,fechada)}${extrasHTML('descs',l,fechada)}
-        ${fx.vinculo==='clt'?inp('legais','Descontos legais do contador (R$)',vIn(l.legais),'INSS, IR, VT','num'):''}
-        <label class="${fx.vinculo==='clt'?'':'s2'}" style="grid-column:span ${fx.vinculo==='clt'?3:4}">Observações do mês<input ${dis} value="${esc(l.obs)}" onchange="setL('obs',this.value)"></label>
-      </div>
-      <h3>Consumo na casa</h3>
-      <table>${(l.consumo||[]).map((c,i)=>`<tr><td>${fD(c.data)}</td><td>${esc(c.desc)}</td><td class="r">${R(c.valor)}</td><td class="r">${fechada?'':`<button class="icon del" onclick="remConsumo(${i})">✕</button>`}</td></tr>`).join('')||'<tr><td class="muted">Nenhum consumo lançado.</td></tr>'}</table>
-      ${fechada?'':`<form class="row" style="margin-top:8px" onsubmit="event.preventDefault();addConsumo()"><input type="date" id="cData" value="${mesFunc===hoje().slice(0,7)?hoje():mesFunc+'-01'}"><input id="cDesc" placeholder="O que consumiu (ex.: refrigerante, pizza)" style="flex:1"><input id="cValor" inputmode="decimal" placeholder="R$" style="width:100px"><button class="btn sm">Lançar</button></form>`}
-    </div>
-    <div class="card"><h2>Histórico de ${esc(f.nome.split(' ')[0]||'')}</h2><table>
-      <tr><th>Mês</th><th class="r">Proventos</th><th class="r">Noturno</th><th class="r">Consumo</th><th class="r">Descontos</th><th class="r">Líquido</th><th>Pago</th></tr>
-      ${hist.map(m=>{const ll=lanc(m,f.id),fz=db.folhas[m].status==='fechada'&&ll._func?ll._func:f,rr=calc(fz,ll);return `<tr style="cursor:pointer" onclick="mesFunc='${m}';rFunc()"><td>${fMesC(m)}${db.folhas[m].status==='fechada'?' 🔒':''}</td><td class="r">${R(rr.totProv)}</td><td class="r">${rr.noturno?R(rr.noturno):'—'}</td><td class="r">${rr.consumo?R(rr.consumo):'—'}</td><td class="r">${R(rr.totDesc)}</td><td class="r"><b>${R(rr.liq)}</b></td><td>${ll.pago?'✔':''}</td></tr>`}).join('')}
-    </table></div>
-    ${htmlFeriasFunc(f)}
-    ${f.rescisao?`<div class="card"><h2>Rescisão registrada</h2><p>${RESC_TIPOS[f.rescisao.tipo]} em ${fD(f.rescisao.data)} · acerto estimado <b>${R(f.rescisao.acerto)}</b>${f.rescisao.multa?` + multa FGTS ${R(f.rescisao.multa)}`:''} · pagar até ${fD(addDiasIso(f.rescisao.data,10))}.</p><button class="btn sm sec" onclick="rescIn={...func('${f.id}').rescisao};rescF='${f.id}';irAba('resc')">Abrir simulação</button></div>`:''}
+      ${sec(fx.vinculo==='clt'?'Salário, horas e faltas':fx.vinculo==='diarista'?'Dias trabalhados':'Diárias',campos)}
+      ${sec('Extras do mês',`<div class="fx">${extrasHTML('provs',l,fechada)}${extrasHTML('descs',l,fechada)}</div>`)}
+      ${sec('Consumo na casa',`<table>${(l.consumo||[]).map((c,i)=>`<tr><td>${fD(c.data)}</td><td>${esc(c.desc)}</td><td class="r">${R(c.valor)}</td><td class="r">${fechada?'':`<button class="icon del" onclick="remConsumo(${i})">✕</button>`}</td></tr>`).join('')||'<tr><td class="muted">Nenhum consumo lançado.</td></tr>'}</table>
+      ${fechada?'':`<form class="row" style="margin-top:8px" onsubmit="event.preventDefault();addConsumo()"><input type="date" id="cData" value="${mesFunc===hoje().slice(0,7)?hoje():mesFunc+'-01'}"><input id="cDesc" placeholder="O que consumiu (ex.: refrigerante, pizza)" style="flex:1"><input id="cValor" inputmode="decimal" placeholder="R$" style="width:100px"><button class="btn sm">Lançar</button></form>`}`)}
+      ${sec(fx.vinculo==='clt'?'Contador e observações':'Observações',`<div class="fx">${fx.vinculo==='clt'?inp('legais','Descontos legais do contador (R$)',vIn(l.legais),'INSS, IR, VT','num'):''}
+        <label style="grid-column:span ${fx.vinculo==='clt'?3:4}">Observações do mês<input ${dis} value="${esc(l.obs)}" onchange="setL('obs',this.value)"></label></div>`)}
    </div>
    <div>
-    <div class="card"><h2>Resumo de ${fMes(mesFunc)}</h2>
+    <div class="card"><h2>Quanto recebe em ${fMes(mesFunc)}</h2>
       <table class="calc">${r.prov.map(x=>`<tr><td>${esc(x[0])}<br><span class="muted">${x[2]}</span></td><td class="r">${R(x[1])}</td></tr>`).join('')}
         <tr class="tot"><td>Total de proventos</td><td class="r">${R(r.totProv)}</td></tr>
         ${r.desc.map(x=>`<tr><td>(−) ${esc(x[0])}<br><span class="muted">${x[2]}</span></td><td class="r up">−${R(x[1])}</td></tr>`).join('')}
@@ -860,28 +859,44 @@ function rFunc(){
       <div class="row" style="margin-top:10px">${fx.vinculo==='clt'?'':fechada?(l.pago?`<span class="st ok">Pago em ${fD(l.pagoEm)}</span>`:'<span class="st warn">Não marcado como pago</span>'):`<label style="flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--ink)"><input type="checkbox" ${l.pago?'checked':''} onchange="setPago(this.checked)"> Pago${l.pago&&l.pagoEm?' em '+fD(l.pagoEm):''}</label>`}
         <button class="btn sm sec" style="margin-left:auto" onclick="imprimirRecibos('${mesFunc}','${f.id}')">Imprimir recibo</button></div>
     </div>
-    <div class="card"><h2>Cadastro</h2>
-      <div class="fx">
+   </div>
+  </div>`;
+  else if(funcSub==='cad')corpo=`<div class="card">
+      ${sec('Trabalho',`<div class="fx">
         <div class="s4">${cad('nome','Nome completo *')}</div>
         <div class="s2">${cad('funcao','Função')}</div>
         <label class="s2">Vínculo<select onchange="setF('vinculo',this.value)">${Object.entries(VINC).map(([k,v])=>`<option value="${k}" ${k===f.vinculo?'selected':''}>${v}</option>`).join('')}</select></label>
         <div class="s2">${cad('admissao','Admissão','date')}</div>
         <div class="s2">${cad('demissao','Desligamento','date')}</div>
-        ${htmlExpCad(f)}
-        ${htmlEscCad(f)}
+        ${htmlExpCad(f)}</div>`)}
+      ${sec('Quanto e como recebe',`<div class="fx">
         ${f.vinculo==='clt'?`<div class="s2">${cad('salario','Salário mensal (R$)','text','inputmode="decimal" class="inp-yel"')}</div><div class="s2"><label>Pago no 5º dia útil (R$)<input inputmode="decimal" class="inp-yel" value="${f.parte1!=null&&f.parte1!==''?vIn(f.parte1):''}" placeholder="${vIn(C().valorP1??1000)} (padrão)" title="Parte do salário paga no 5º dia útil. O resto sai no dia 20." onchange="setF('parte1',this.value)"></label></div><div class="s2"><label>Filhos com salário-família<input type="number" min="0" step="1" value="${f.filhosSF||''}" placeholder="0" title="Filhos menores de 14 anos ou inválidos" onchange="setF('filhosSF',this.value)"></label></div>`:''}
         ${f.vinculo==='diarista'?`<div class="s2">${cad('valorDia','Valor por dia/turno (R$)','text','inputmode="decimal" class="inp-yel"')}</div>`:''}
-        ${f.vinculo==='motoboy'?`<p class="muted s4" style="margin:0">Motoboys não têm valor fixo: lance quanto ele recebeu em cada dia, em "Diárias do mês".</p>`:''}
-        <div class="s2">${cad('cpf','CPF')}</div>
-        <div class="s2">${cad('telefone','Telefone')}</div>
-        <div class="s4">${cad('pix','Chave Pix')}</div>
-        <label class="s4">Observações<textarea rows="2" onchange="setF('obs',this.value)">${esc(f.obs)}</textarea></label>
-      </div>
+        ${f.vinculo==='motoboy'?`<p class="muted s4" style="margin:0">Motoboys não têm valor fixo: lance quanto ele recebeu em cada dia, em "Folha do mês".</p>`:''}
+        <div class="s2">${cad('pix','Chave Pix')}</div></div>
+        ${f.vinculo==='clt'?'<p class="muted" style="margin:8px 0 0">No 5º dia útil sai o valor acima mais todos os extras do mês; no dia 20, o resto do salário.</p>':''}`)}
+      ${sec('Folgas',`<div class="fx">${htmlEscCad(f)}</div>`)}
+      ${sec('Contato e documentos pessoais',`<div class="fx"><div class="s2">${cad('cpf','CPF')}</div><div class="s2">${cad('telefone','Telefone')}</div>
+        <label class="s4">Observações<textarea rows="2" onchange="setF('obs',this.value)">${esc(f.obs)}</textarea></label></div>`)}
       <p class="muted">Mudanças no cadastro valem para as folhas abertas. As folhas fechadas guardam os dados da época.</p>
-    </div>
-    ${docsHTML(f)}
-   </div>
-  </div>`;
+    </div>`;
+  else if(funcSub==='hist')corpo=`<div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start"><div>${htmlFeriasFunc(f)||''}
+    ${f.rescisao?`<div class="card"><h2>Rescisão registrada</h2><p>${RESC_TIPOS[f.rescisao.tipo]} em ${fD(f.rescisao.data)} · acerto estimado <b>${R(f.rescisao.acerto)}</b>${f.rescisao.multa?` + multa FGTS ${R(f.rescisao.multa)}`:''} · pagar até ${fD(addDiasIso(f.rescisao.data,10))}.</p><button class="btn sm sec" onclick="rescIn={...func('${f.id}').rescisao};rescF='${f.id}';irAba('resc')">Abrir simulação</button></div>`:''}
+</div><div>
+    <div class="card"><h2>Mês a mês</h2><p class="muted" style="margin-top:-6px">Clique num mês para abrir a folha dele.</p><table>
+      <tr><th>Mês</th><th class="r">Proventos</th><th class="r">Noturno</th><th class="r">Consumo</th><th class="r">Descontos</th><th class="r">Líquido</th><th>Pago</th></tr>
+      ${hist.map(m=>{const ll=lanc(m,f.id),fz=db.folhas[m].status==='fechada'&&ll._func?ll._func:f,rr=calc(fz,ll);return `<tr style="cursor:pointer" onclick="mesFunc='${m}';funcSub='mes';rFunc()"><td>${fMesC(m)}${db.folhas[m].status==='fechada'?' 🔒':''}</td><td class="r">${R(rr.totProv)}</td><td class="r">${rr.noturno?R(rr.noturno):'—'}</td><td class="r">${rr.consumo?R(rr.consumo):'—'}</td><td class="r">${R(rr.totDesc)}</td><td class="r"><b>${R(rr.liq)}</b></td><td>${ll.pago?'✔':''}</td></tr>`}).join('')}
+    </table></div>
+</div></div>`;
+  else corpo=docsHTML(f);
+  $('funcPage').innerHTML=`
+  <div class="card fhead-card"><div class="row" style="justify-content:space-between;align-items:flex-start">
+    <div><div class="row" style="gap:10px"><button class="btn sm sec" onclick="irAba('equipe')">← Equipe</button><h2 style="margin:0;font-size:22px">${esc(f.nome)||'Novo funcionário'}</h2>${tagV(f)}${tagExp(f)}${desligado(f)?'<span class="tag off">desligado</span>':''}</div>
+      <div class="fh-info">${[f.funcao,f.admissao?'desde '+fD(f.admissao):'',f.vinculo==='clt'&&f.salario?'salário '+R(f.salario):f.vinculo==='diarista'&&f.valorDia?R(f.valorDia)+' por dia':'',temEscala(f)?txtEscala(f):''].filter(Boolean).map(esc).join(' · ')}</div>
+      <div class="fh-mes"><b>${mesTxt}:</b> ${fx.vinculo==='clt'||l.pago||r.saldo>0.004?`${R(r.saldo)} ${r.jaPago?'de saldo':'a receber'} · ${stPag}`:'nada lançado ainda'}</div></div>
+    <div class="row">${f.vinculo==='clt'&&f.admissao?`<button class="btn sm" onclick="abrirRescisao('${f.id}')">${f.demissao?'Ver/refazer rescisão':'Calcular rescisão'}</button>`:''}${f.demissao?`<button class="btn sm sec" onclick="reativar()">Reativar</button>`:`<button class="btn sm sec" onclick="demitir()">Registrar desligamento</button>`}<button class="btn sm danger" onclick="excluirFunc()">Excluir</button></div></div>
+    <div class="seg fsubs">${subs.map(([v,t])=>`<button class="${v===funcSub?'on':''}" onclick="funcSub='${v}';rFunc()">${t}</button>`).join('')}</div></div>
+  ${corpo}`;
 }
 function setL(k,v,tipo){const fo=db.folhas[mesFunc];if(fo.status==='fechada')return;const l=lanc(mesFunc,funcAtual,true);
   if(tipo==='h'){const h=horas(v);if(!(h>=0))return toast('Use horas como 35:30 ou 35,5');l[k]=h}
@@ -908,7 +923,7 @@ function pagarParc(id,n,on,ym){ym=ym||mesVer;const l=lanc(ym,id,true);l['p'+n+'p
 function okX(k,i,on){const l=lanc(mesFunc,funcAtual,true),x=(l[k]||[])[i];if(!x)return;x.ok=on;x.em=on?hoje():'';mudou()}
 function setP1(v){const l=lanc(mesFunc,funcAtual,true);if(String(v).trim()===''){l.p1v=null}else{const n=num(v);if(!(n>=0))return toast('Valor inválido');l.p1v=Math.round(n*100)/100}mudou()}
 function parcHTML(f,l,r,ym,compacto){const pc=parcelas(f,l,r,ym);if(!pc)return'';const id=f.id;
-  const ck=(n,on,v,dt,em)=>`<label class="parc ${on?'ok':''}"><input type="checkbox" ${on?'checked':''} onchange="pagarParc('${id}',${n},this.checked,'${ym}')"><span><b>${n===1?'5º dia útil':'Dia 20'}</b> <span class="muted">${fD(dt).slice(0,5)}</span><br>${R(v)}${on&&em?` <span class="muted">· pago ${fD(em).slice(0,5)}</span>`:''}</span></label>`;
+  const ck=(n,on,v,dt,em)=>`<label class="parc ${on?'ok':''}" title="${n===1?'5º dia útil':'Dia 20'} (${fD(dt)})${on&&em?' · pago em '+fD(em):' · clique para dar baixa'}"><input type="checkbox" ${on?'checked':''} onchange="pagarParc('${id}',${n},this.checked,'${ym}')"><span class="parc-n">${n===1?'5º útil':'Dia 20'}</span><b class="parc-v">${R(v)}</b><span class="muted">${on?(em?'pago '+fD(em).slice(0,5):'pago'):'vence '+fD(dt).slice(0,5)}</span></label>`;
   return compacto?`<div class="parcs">${ck(1,pc.p1pago,pc.p1,pc.d1,pc.p1em)}${ck(2,pc.p2pago,pc.p2,pc.d2,pc.p2em)}</div>`:pc}
 
 
