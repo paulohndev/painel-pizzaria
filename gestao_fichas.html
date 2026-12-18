@@ -173,6 +173,28 @@ td.neg{color:var(--bad)}
 .icon.vinc{max-width:220px;overflow:hidden;text-overflow:ellipsis;text-align:left}
 #precoBanner.alert{background:#fde3e1;border-color:#f3b5ae}
 .aviso-emb{margin:4px 0 0;background:#fff1d6;border-radius:12px;padding:10px 14px;font-size:13.5px}
+.cb-tab{width:100%;border-collapse:collapse}.cb-tab th{text-align:left}.cb-tab th.cb-ch{border-bottom:3px solid var(--cc);color:var(--cc)}
+.cb-tab tbody tr{cursor:pointer;transition:background .15s}.cb-tab tbody tr:hover{background:#fbf6ef}.cb-tab tbody tr.on{background:#f8efe3;box-shadow:inset 4px 0 0 var(--red)}
+.cb-tab td{vertical-align:top;padding:12px 10px;border-bottom:1px solid #efe5da}.cb-nome{font-size:15.5px}.cb-desc{font-size:13px;margin-top:3px;line-height:1.45;max-width:440px}.cb-obs{font-size:12.5px;color:var(--mut);margin-top:4px}
+.cb-cel{min-width:150px}.cb-cel b.cb-preco{display:block;font-size:17px}.cb-cel .cb-sob{display:block;font-size:12.5px;color:var(--mut);margin:2px 0 5px}
+.cb-subs{margin:2px 0 14px}.cb-subs button{padding:8px 16px;font-size:13.5px}
+.cb-leva{background:#f8f1e8;border-radius:14px;padding:12px 16px;line-height:1.5}.cb-leva>div{font-size:15px;margin:2px 0}
+.cb-ver{margin-top:12px;padding:12px 16px;border-radius:12px}.cb-ver b{font-size:17px}.cb-ver.ok{background:#e3f1e6}.cb-ver.ok b{color:var(--ok)}.cb-ver.warn{background:#fff1d6}.cb-ver.warn b{color:var(--warn)}.cb-ver.bad{background:#fde3e1}.cb-ver.bad b{color:var(--bad)}
+.cb-can{width:100%}.cb-can td{vertical-align:middle}.cb-can small.sub{display:block;font-size:11px;color:var(--mut);font-weight:400}
+.cb-corpo h3{margin:18px 0 8px}
+.sumbox small.cb-ex{display:block;font-size:11.5px;color:var(--mut);margin-top:6px;line-height:1.35;font-weight:400}
+.cb-rev{width:100%}.cb-rev input.cell{min-width:160px}
+.cb-subs{max-width:100%;overflow-x:auto}.cb-subs button{white-space:nowrap}
+@media (max-width:700px){
+  .cb-tab thead{display:none}.cb-tab,.cb-tab tbody,.cb-tab tr,.cb-tab td{display:block;width:100%}
+  .cb-tab tbody tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 8px;padding:10px 6px;border-bottom:1px solid #efe5da}
+  .cb-tab td{border:0;padding:0}.cb-tab td:first-child{grid-column:1/-1;margin-bottom:6px}
+  .cb-cel{min-width:0}.cb-cel::before{content:attr(data-ch);display:block;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);margin-bottom:2px}
+  .cb-cel b.cb-preco{font-size:15px}.cb-cel .st{font-size:11px;padding:2px 6px;white-space:normal}
+  .cb-can td,.cb-tab td{border-bottom:0!important;box-shadow:none!important}
+  .cb-can tr.cb-cab{display:none}.cb-can,.cb-can tbody{display:block}.cb-can tr{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;padding:10px 0;border-bottom:1px solid #efe5da}
+  .cb-can td{border:0;padding:0;text-align:left!important}.cb-can td:first-child{grid-column:1/-1}
+}
 </style>
 <!--MARIA-FONTES--><style>.pbtn:not(.yel){display:none!important}#pastaBanner{display:none!important}</style><script>window.showDirectoryPicker=async()=>parent.__pastaServidor('fichas');</script><style id="maria-embutido">
 header nav#tabs{display:none!important}
@@ -452,22 +474,15 @@ rect.maria-x{transform-box:fill-box;transform-origin:0 50%;animation:cresceX .7s
 
 <!-- COMBOS -->
 <section id="tab-combos" class="hidden">
-  <div class="fichas" style="grid-template-columns:380px 1fr">
-    <div>
-      <div class="card lista" style="max-height:none">
-        <div class="row" style="padding:4px 4px 8px;justify-content:space-between"><b style="color:var(--red)">Combos e promoções</b><button class="btn sm" onclick="novoCombo()">+ Novo</button></div>
-        <div id="listaCombos"></div>
-      </div>
-      <div class="card">
-        <h2>Produtos de revenda</h2>
-        <p class="muted" style="margin-top:-6px">Bebidas e outros itens fora das fichas. Informe quanto você paga e por quanto vende normalmente.</p>
-        <div id="listaRev"></div>
-        <form class="grid" style="grid-template-columns:1fr 1fr auto;gap:6px;margin-top:10px" onsubmit="event.preventDefault();addRev()">
-          <input id="rvNome" placeholder="Nome do produto (ex.: Guaraná 1L)" style="grid-column:1/-1"><input id="rvCusto" placeholder="Custo (R$)" inputmode="decimal"><input id="rvPreco" placeholder="Preço de venda (R$)" inputmode="decimal"><button class="btn sm">Adicionar</button>
-        </form>
-      </div>
-    </div>
-    <div id="comboEditor"></div>
+  <div class="card" id="cbResumo"></div>
+  <div id="comboEditor"></div>
+  <div class="card">
+    <h2>Bebidas e produtos de revenda</h2>
+    <p class="muted" style="margin-top:-6px">Itens que entram nos combos mas não têm ficha técnica. Informe quanto você paga e por quanto vende avulso.</p>
+    <div id="listaRev" style="overflow-x:auto"></div>
+    <form class="grid" style="grid-template-columns:2fr 1fr 1fr auto;gap:8px;margin-top:10px;align-items:end" onsubmit="event.preventDefault();addRev()">
+      <input id="rvNome" placeholder="Nome do produto (ex.: Guaraná 1L)"><input id="rvCusto" placeholder="Você paga (R$)" inputmode="decimal"><input id="rvPreco" placeholder="Vende avulso (R$)" inputmode="decimal"><button class="btn sm">Adicionar</button>
+    </form>
   </div>
 </section>
 
@@ -945,18 +960,47 @@ function calcCombo(c,opt){opt=opt||{mode:'pior'};const canal=opt.canal||c.canal;
 }
 function rCombos(){
   if(!comboAtual||!db.combos.find(c=>c.id===comboAtual))comboAtual=(db.combos[0]||{}).id;
-  $('listaCombos').innerHTML=db.combos.length?db.combos.map(c=>{const k=calcCombo(c);return `<div class="it ${c.id===comboAtual?'on':''}" onclick="comboAtual='${c.id}';grupoAberto=null;sabCanal=null;rCombos()"><span>${esc(c.nome)}</span><span class="muted">${k.preco?Pc(k.ml):'—'}</span></div>`}).join(''):'<div class="empty">Nenhum combo ainda.</div>';
-  $('listaRev').innerHTML=db.revenda.length?'<table><tr><th>Produto</th><th class="r">Custo</th><th class="r">Venda</th><th></th></tr>'+db.revenda.map(v=>`<tr><td style="padding-left:0"><input class="cell" style="min-width:0" value="${esc(v.nome)}" onchange="setRev('${v.id}','nome',this.value)"></td><td class="r"><input class="cell num inp-yel" style="width:72px" value="${vIn(v.custo)}" onchange="setRev('${v.id}','custo',this.value)"></td><td class="r"><input class="cell num" style="width:72px" value="${vIn(v.preco)}" placeholder="—" onchange="setRev('${v.id}','preco',this.value)"></td><td><button class="icon del" onclick="remRev('${v.id}')">✕</button></td></tr>`).join('')+'</table>':'<div class="muted">Nenhum produto ainda. Cadastre abaixo (ex.: Guaraná 1L, custo 6,00, venda 12,99).</div>';
+  rCbResumo();
+  $('listaRev').innerHTML=db.revenda.length?'<table class="cb-rev"><tr><th>Produto</th><th class="r">Você paga</th><th class="r">Vende avulso</th><th class="r">Sobra avulso</th><th>Usado em</th><th></th></tr>'+db.revenda.map(v=>{const us=db.combos.filter(c=>c.itens.some(i=>(i.tipo==='rev'&&i.ref===v.id)||(i.tipo==='grupoRev'&&(i.refs||[]).includes(v.id))));
+    return `<tr><td><input class="cell" value="${esc(v.nome)}" onchange="setRev('${v.id}','nome',this.value)"></td><td class="r"><input class="cell num inp-yel" style="width:80px" value="${vIn(v.custo)}" onchange="setRev('${v.id}','custo',this.value)"></td><td class="r"><input class="cell num" style="width:80px" value="${vIn(v.preco)}" placeholder="—" onchange="setRev('${v.id}','preco',this.value)"></td><td class="r">${v.preco?R(v.preco-(v.custo||0)):'<span class="muted">—</span>'}</td><td class="muted">${us.length?us.map(c=>esc(c.nome)).join(', '):'nenhum combo'}</td><td><button class="icon del" title="Remover produto" onclick="remRev('${v.id}')">✕</button></td></tr>`}).join('')+'</table>':'<div class="muted">Nenhum produto ainda. Cadastre abaixo (ex.: Guaraná 1L, custo 6,00, venda 12,99).</div>';
   rComboEditor();
 }
-let grupoAberto=null,sabCanal=null;
+let grupoAberto=null,sabCanal=null,comboSub='resumo';
 const vCls=v=>v==='Vale a pena'?'ok':v==='Margem baixa'?'warn':'bad';
+/* o que vem no combo, em palavras simples */
+function descreverCombo(c){
+  const nomeP=id=>{const f=db.fichas.find(x=>x.id===id);return f?nomeCurto(f).toLowerCase().replace(/(^|\s)\S/g,s=>s.toUpperCase()):''};
+  const nomeR=id=>(db.revenda.find(x=>x.id===id)||{}).nome||'';
+  const lista=a=>a.length<=1?(a[0]||''):a.slice(0,-1).join(', ')+' ou '+a[a.length-1];
+  return c.itens.map(it=>{const q=it.qtd||1,pre=q>1?q+' ':'1 ';
+    if(it.tipo==='grupo'){const refs=it.refs||[],sb=(it.soBalcao||[]).filter(x=>refs.includes(x));const cats=[...new Set(refs.map(id=>(db.fichas.find(f=>f.id===id)||{}).categoria).filter(Boolean))];
+      return `${pre}pizza${q>1?'s':''} à escolha <span class="muted">(${refs.length} sabor${refs.length===1?'':'es'}${cats.length?': '+cats.map(x=>refs.length>1?({Tradicional:'tradicionais',Especial:'especiais',Premium:'premium'}[x]||x.toLowerCase()):x.toLowerCase()).join(', '):''}${sb.length?`; ${lista(sb.map(nomeP))} só no balcão`:''})</span>`}
+    if(it.tipo==='grupoRev'){const refs=it.refs||[],sb=(it.soBalcao||[]).filter(x=>refs.includes(x));return `${pre}${esc(lista(refs.map(nomeR)))}${sb.length?` <span class="muted">(${esc(lista(sb.map(nomeR)))} só no balcão)</span>`:''}`}
+    if(it.tipo==='pizza')return `${pre}pizza ${esc(nomeP(it.ref))}`;
+    return `${pre}${esc(nomeR(it.ref))}`}).join(' + ')||'<span class="muted">nenhum item ainda</span>'}
+/* lucro por canal: pior caso (escolha mais cara) e melhor caso (mais barata), mesma conta da aba Preço por canal */
+function cbPorCanal(c){const o=comboCanais(c),mn=mcMin();
+  return o.cs.map(y=>{let melhor=null;if(y.p&&o.k.temGrupo){const kb=calcCombo(c,{mode:'melhor',canal:y.c.id}),base=kb.cmv+kb.est+(cfgCanais()[y.c.id].fixo||0)*kb.nP;melhor=y.p*(1-y.t)-base}
+    const sit=!y.p?null:y.x.sob<0?['bad','Dá prejuízo']:y.x.m<mn?['warn','Margem baixa']:['ok','Vale a pena'];
+    return{...y,melhor,sit}})}
+function rCbResumo(){
+  const el=$('cbResumo');if(!el)return;
+  const cab=`<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:4px"><h2 style="margin:0">Seus combos e promoções</h2><button class="btn sm" onclick="novoCombo()">+ Novo combo</button></div>
+    <p class="muted" style="margin:0 0 12px">Clique num combo para ver os detalhes. <b>Sobra</b> é o que fica por combo depois de pagar os produtos, as taxas do canal e a parte das despesas fixas. Quando o cliente escolhe o sabor, aparece do sabor mais caro (pior caso) ao mais barato.</p>`;
+  if(!db.combos.length){el.innerHTML=cab+'<div class="empty">Nenhum combo ainda. Clique em "+ Novo combo" para montar o primeiro.</div>';return}
+  el.innerHTML=cab+`<div style="overflow-x:auto"><table class="cb-tab"><thead><tr><th>Combo</th>${CANAIS_PC.map(x=>`<th class="cb-ch" style="--cc:${x.cor}">${x.nome}</th>`).join('')}</tr></thead><tbody>`+
+    db.combos.map(c=>{const cs=cbPorCanal(c);
+      return `<tr class="${c.id===comboAtual?'on':''}" onclick="comboAtual='${c.id}';grupoAberto=null;sabCanal=null;rCombos();document.getElementById('comboEditor').scrollIntoView({behavior:'smooth',block:'start'})">
+        <td><b class="cb-nome">${esc(c.nome)}</b><div class="cb-desc">${descreverCombo(c)}</div>${c.obs?`<div class="cb-obs">📝 ${esc(c.obs)}</div>`:''}</td>
+        ${cs.map(y=>!y.p?`<td class="cb-cel" data-ch="${y.c.nome}"><span class="muted">sem preço</span></td>`:`<td class="cb-cel" data-ch="${y.c.nome}"><b class="cb-preco">${R(y.p)}</b><span class="cb-sob">sobra ${y.x.sob<0?'−':''}${R(Math.abs(y.x.sob))}${y.melhor!=null&&Math.abs(y.melhor-y.x.sob)>.5?` a ${R(y.melhor)}`:''}</span><span class="st ${y.sit[0]}">${y.sit[1]}</span></td>`).join('')}</tr>`}).join('')+'</tbody></table></div>';
+}
 function rComboEditor(){
   const c=db.combos.find(x=>x.id===comboAtual);
-  if(!c){$('comboEditor').innerHTML='<div class="card empty">Clique em "+ Novo" para montar um combo ou promoção.</div>';return}
+  if(!c){$('comboEditor').innerHTML='';return}
   const k=calcCombo(c),kB=k.temGrupo?calcCombo(c,{mode:'melhor'}):null,kM=k.temGrupo?calcCombo(c,{mode:'medio'}):null;const tg=k.its.some(x=>x.tipo==='grupo'),tr=k.its.some(x=>x.tipo==='grupoRev'),pcx=tg&&tr?'escolhas mais caras':tr?'produto mais caro':'sabor mais caro',pbx=tg&&tr?'mais baratas':'mais barato';
+  if(comboSub==='sabor'&&!k.temGrupo)comboSub='resumo';
   const opP=[...pizzas()].sort((a,b)=>a.cod-b.cod).map(f=>`<option value="p:${f.id}">Pizza ${esc(nomeCurto(f))}</option>`).join(''),opR=db.revenda.map(v=>`<option value="r:${v.id}">${esc(v.nome)}</option>`).join('');
-  const box=(l,v,s,cls)=>`<div><span>${l}</span><b ${cls?`style="color:var(--${cls})"`:''}>${v}</b>${s?`<span class="muted">${s}</span>`:''}</div>`;
+  const box=(l,v,s,cls,ex)=>`<div><span>${l}</span><b ${cls?`style="color:var(--${cls})"`:''}>${v}</b>${s?`<span class="muted">${s}</span>`:''}${ex?`<small class="cb-ex">${ex}</small>`:''}</div>`;
   const linhaItem=(i,n)=>{
     if(i.tipo==='grupoRev'){const ab=grupoAberto===n,ops=i.ops||[],sbN=(c.itens[n].soBalcao||[]).filter(x=>(c.itens[n].refs||[]).includes(x)).length;
       return `<tr><td><b>Produto à escolha</b> <span class="muted">· ${ops.length} opç${ops.length===1?'ão':'ões'}${ehApp(c.canal)?' no app':''}${sbN?` · ${sbN} só no balcão`:''}${ops.length?` · custo de ${R(i.cMin)} a ${R(i.cMax)}`:''}</span><br><button class="icon" style="padding-left:0" onclick="grupoAberto=${ab?'null':n};rComboEditor()">${ab?'▲ Fechar opções':'▼ Escolher opções'}</button></td>
@@ -968,11 +1012,11 @@ function rComboEditor(){
         ${ab?`<tr><td colspan="7" style="background:#fbf6ef">${painelSabores(c.itens[n],n)}</td></tr>`:''}`}
     return `<tr><td>${esc(i.nome)}${i.pizza?` <span class="muted">(insumos + caixa)</span><br><button class="icon" style="padding-left:0" onclick="virarGrupo(${n})">+ permitir outros sabores</button>`:(c.itens[n].tipo==='rev'?`<br><button class="icon" style="padding-left:0" onclick="virarGrupoRev(${n})">+ deixar o cliente escolher (ex.: Coca ou Guaraná)</button>`:'')}</td><td class="r"><input class="cell num" style="width:60px" value="${i.qtd||1}" onchange="setCItem(${n},this.value)"></td><td class="r">${R(i.custo)}</td><td class="r">${R(i.normal)}</td><td class="r"><b>${R((i.qtd||1)*i.custo)}</b></td><td class="r">${R((i.qtd||1)*i.normal)}</td><td><button class="icon del" onclick="remCItem(${n})">✕</button></td></tr>`};
   let porSabor='';
-  if(k.temGrupo){const ownPC=c.canal==='pers'?null:canalPC(c.canal);
+  if(k.temGrupo&&comboSub==='sabor'){const ownPC=c.canal==='pers'?null:canalPC(c.canal);
     const cv=c.canal==='pers'?null:(sabCanal&&CANAIS_PC.some(x=>x.id===sabCanal)?sabCanal:ownPC);
     const pv=cv==null||cv===ownPC?(c.preco||null):((c.precosCanal||{})[cv]||null);
     const cT=cv==null?c:{...c,canal:cv,preco:pv||0},mn=mcMin();
-    const abas=cv==null?'':`<div class="seg" style="margin:4px 0 10px">${CANAIS_PC.map(x=>{const p=x.id===ownPC?c.preco:(c.precosCanal||{})[x.id];return `<button class="${x.id===cv?'on':''}" onclick="sabCanal='${x.id}';rComboEditor()">${x.curto}${x.id===ownPC?' ●':''} <small>${p?R(p):'sem preço'}</small></button>`}).join('')}</div>`;
+    const abas=cv==null?'':`<div class="row" style="gap:8px;margin:0 0 10px;align-items:center"><span class="muted">Canal:</span><div class="seg">${CANAIS_PC.map(x=>{const p=x.id===ownPC?c.preco:(c.precosCanal||{})[x.id];return `<button class="${x.id===cv?'on':''}" onclick="sabCanal='${x.id}';rComboEditor()">${x.curto}${x.id===ownPC?' ●':''} <small>${p?R(p):'sem preço'}</small></button>`}).join('')}</div></div>`;
     c.itens.forEach((it,n)=>{if(!ehGrupo(it))return;const todos=opcoesItem(it,'balcao');if(!todos.length)return;const ehRev=it.tipo==='grupoRev';
       const disp=new Set(opcoesItem(it,cv||c.canal).map(o=>o.id));
       const rows=todos.map(o=>{const av=disp.has(o.id),x=av?calcCombo(cT,{mode:'pior',canal:cv||c.canal,fix:{idx:n,id:o.id}}):null;return{o,av,x}})
@@ -984,58 +1028,84 @@ function rComboEditor(){
         return `<tr><td><b>${esc(o.nome)}</b><small class="sub">${o.cat}</small></td><td class="r">${R(o.custo)}</td><td class="r" title="${esc(pv?det:`Produtos ${R(x.cmv)} + custos fixos ${R(x.est)} (as taxas dependem do preço)`)}"><b>${R(pv?tot:x.cmv+x.est)}</b><small class="sub">${pv?`${R(x.cmv)} + ${R(x.taxas)} + ${R(x.est)}`:'sem as taxas'}</small></td>
           ${pv?`<td class="r"><b style="color:${x.lucro<0?'var(--bad)':'inherit'}">${x.lucro<0?'−':''}${R(Math.abs(x.lucro))}</b></td><td class="r lucr"><b>${Pc(x.ml)}</b>${barra(x)}</td><td class="r">${isFinite(x.desc)&&x.desc>=0?Pc(x.desc):`<span class="muted" title="O combo sai mais caro que os itens avulsos pelo preço do balcão (comum nos apps, por causa das taxas)">—</span>`}</td><td><span class="st ${vCls(x.vered[1])}">${x.vered[1]}</span></td>`
              :`<td colspan="4" class="muted">sem preço neste canal</td>`}</tr>`};
-      porSabor+=`<h3>Resultado por ${ehRev?'produto escolhido':'sabor'}${c.itens.filter(ehGrupo).length>1?` (item ${n+1}, com as outras escolhas no pior caso)`:''}</h3>${porSabor?'':abas}
-        ${pv?'':`<p class="muted" style="margin:0 0 8px">Sem preço para este canal. ${cv&&cv!==ownPC?'Informe em Preço por canal para ver lucro e lucratividade.':'Informe o preço de venda do combo acima.'}</p>`}
-        <div style="overflow-x:auto"><table class="t-sab"><tr><th>${ehRev?'Produto':'Sabor'}</th><th class="r">${ehRev?'Custo do produto':'Custo da pizza'}</th><th class="r" title="Produtos + taxas e impostos + custos fixos">Custo total do combo<small class="sub">produtos + taxas + fixos</small></th><th class="r">Lucro</th><th class="r">Lucratividade</th><th class="r" title="Comparado a comprar os itens avulsos pelo preço do balcão">Desconto p/ cliente</th><th>Avaliação</th></tr>`+
-        rows.map(linha).join('')+'</table></div>'});}
-  $('comboEditor').innerHTML=`<div class="card">
-    <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Montar combo / promoção</h2><span class="row"><button class="btn sm sec" onclick="duplicarCombo('${c.id}')">Duplicar</button><button class="btn sm danger" onclick="excluirCombo('${c.id}')">Excluir</button></span></div>
+      porSabor+=`<h3>${ehRev?'Conforme o produto que o cliente escolhe':'Conforme o sabor que o cliente escolhe'}${c.itens.filter(ehGrupo).length>1?` <span class="muted" style="font-weight:400">(item ${n+1}; o resto no pior caso)</span>`:''}</h3>${porSabor?'':abas}
+        ${pv?'':`<p class="muted" style="margin:0 0 8px">Sem preço para este canal. Informe na aba Resumo, em "Quanto sobra em cada canal".</p>`}
+        <div style="overflow-x:auto"><table class="t-sab"><tr><th>${ehRev?'Produto':'Sabor'}</th><th class="r">${ehRev?'Custo do produto':'Custo da pizza'}</th><th class="r" title="Produtos + taxas e impostos + custos fixos">Custo total do combo<small class="sub">produtos + taxas + fixos</small></th><th class="r">Sobra</th><th class="r">Margem</th><th class="r" title="Comparado a comprar os itens avulsos pelo preço do balcão">Desconto p/ cliente</th><th>Avaliação</th></tr>`+
+        rows.map(linha).join('')+'</table></div>'});
+    porSabor=`<p class="muted" style="margin:0 0 10px">Cada linha mostra quanto sobra se o cliente escolher aquele ${tg?'sabor':'produto'}, do que dá menos para o que dá mais. A barrinha marca o mínimo dos combos (${Pc(mcMin(),0)}).</p>`+porSabor}
+  const cs=cbPorCanal(c),own=c.canal==='pers'?null:canalPC(c.canal);
+  const subs=[['resumo','Resumo'],['montar','O que vem e preço'],...(k.temGrupo?[['sabor',tg?'Por sabor':'Por produto']]:[]),['contas','Contas detalhadas']];
+  const tabCanais=`<table class="cb-can"><tr class="cb-cab"><th>Canal</th><th class="r">Preço do combo</th><th class="r">Sobra por combo</th><th class="r">Margem</th><th>Avaliação</th></tr>${cs.map(y=>`<tr>
+      <td><b style="color:${y.c.cor}">${y.c.nome}</b>${y.proprio?' <span class="muted" title="Canal principal do combo">●</span>':''}<small class="sub">taxas ${Pc(y.t)}</small></td>
+      <td class="r"><input class="cell num inp-yel" style="width:92px" value="${y.p?vIn(y.p):''}" placeholder="R$" onchange="setPrecoCanalCb('${c.id}','${y.c.id}',this.value)"><small class="sub">ideal ${R(y.ideal)} · mín. ${R(y.min)}</small></td>
+      <td class="r">${y.p?`<b style="color:${y.x.sob<0?'var(--bad)':'inherit'}">${y.x.sob<0?'−':''}${R(Math.abs(y.x.sob))}</b>${y.melhor!=null&&Math.abs(y.melhor-y.x.sob)>.5?`<small class="sub">até ${R(y.melhor)} no ${pbx}</small>`:''}`:'<span class="muted">—</span>'}</td>
+      <td class="r">${y.p?Pc(y.x.m):'—'}</td><td>${y.sit?`<span class="st ${y.sit[0]}">${y.sit[1]}</span>`:'<span class="muted">sem preço</span>'}</td></tr>`).join('')}</table>`;
+  let corpo='';
+  if(comboSub==='resumo')corpo=`
+    <div class="cb-leva"><span class="muted">O cliente leva</span><div>${descreverCombo(c)}</div>${k.normal?`<span class="muted">Comprando separado no balcão sairia <b>${R(k.normal)}</b>${isFinite(k.desc)&&c.preco?` · desconto de <b>${Pc(k.desc)}</b> no combo`:''}.</span>`:''}</div>
+    ${k.vered?`<div class="cb-ver ${k.vered[0]}"><b>${k.vered[1]}</b> <span>${k.vered[2]}${k.temGrupo?' Conta feita com a escolha mais cara, para não ter surpresa.':''}</span></div>`:''}
+    ${k.temGrupo&&c.preco?`<p style="margin:10px 0 0">No ${(CANAIS.find(x=>x[0]===c.canal)||[,''])[1].toLowerCase()}, conforme ${tg&&tr?'a escolha do cliente':tr?'o produto escolhido':'o sabor escolhido'}, sobra de <b>${R(k.lucro)}</b> (${pcx}) a <b>${R(kB.lucro)}</b> (${pbx}) por combo. Na média: <b>${R(kM.lucro)}</b>.</p>`:''}
+    <h3>Quanto sobra em cada canal</h3>
+    <p class="muted" style="margin:-4px 0 8px">Ajuste o preço de cada canal aqui mesmo. "Ideal" é o preço para a margem desejada (${Pc(k.alvo,0)}); "mín." é o menor preço que ainda fica no mínimo dos combos (${Pc(mcMin(),0)}).</p>
+    <div style="overflow-x:auto">${tabCanais}</div>
+    <h3>Quanto cobrar${k.temGrupo?` <span class="muted" style="font-weight:400">(${pcx})</span>`:''}</h3>
+    <table>
+      <tr><td>Preço que só empata (sobra zero)</td><td class="r"><b>${R(k.pMin)}</b></td></tr>
+      <tr><td>Preço mínimo dos combos (margem de ${Pc(mcMin(),0)})</td><td class="r"><b>${R(k.pPiso)}</b></td></tr>
+      <tr><td>Preço para a margem desejada (${Pc(k.alvo,0)})</td><td class="r"><b>${R(k.pAlvo)}</b> <button class="icon" onclick="setC('preco','${vIn(Math.ceil(k.pAlvo)-0.01)}','num')">usar ${R(Math.ceil(k.pAlvo)-0.01)}</button></td></tr>
+      ${k.normal&&k.preco?`<tr><td>Se vendesse os mesmos itens separados, sobraria</td><td class="r">${R(k.lucroSep)}</td></tr>
+      <tr><td>Diferença por venda com o combo</td><td class="r"><b style="color:var(--${k.lucro-k.lucroSep>=0?'ok':'bad'})">${k.lucro-k.lucroSep>=0?'+':''}${R(k.lucro-k.lucroSep)}</b></td></tr>
+      ${k.lucro>0&&k.lucroSep>k.lucro?`<tr><td colspan="2" class="muted">Para ganhar o mesmo que vendendo separado, o combo precisa vender ${N(k.lucroSep/k.lucro,2)} vezes mais (${Pc(k.lucroSep/k.lucro-1,0)} a mais de vendas). Vale se ele trouxer clientes novos ou pedidos que não aconteceriam.</td></tr>`:''}`:''}
+    </table>
+    ${c.obs?`<p style="margin:12px 0 0"><b>Regras:</b> ${esc(c.obs)}</p>`:''}`;
+  else if(comboSub==='montar')corpo=`
     <div class="grid" style="grid-template-columns:2fr 1fr 1fr;align-items:end">
       <label>Nome do combo<input value="${esc(c.nome)}" onchange="setC('nome',this.value)"></label>
-      <label>Canal de venda<select onchange="setC('canal',this.value)">${CANAIS.map(([v,l])=>`<option value="${v}" ${v===c.canal?'selected':''}>${l}</option>`).join('')}</select></label>
+      <label>Canal principal<select onchange="setC('canal',this.value)">${CANAIS.map(([v,l])=>`<option value="${v}" ${v===c.canal?'selected':''}>${l}</option>`).join('')}</select></label>
       ${c.canal==='pers'?`<label>Taxa do canal<span class="pct"><input class="inp-yel" value="${vIn((c.taxaPers||0)*100,2)}" onchange="setC('taxaPers',this.value,'pct')">%</span></label>`:`<label>Taxa do canal<input disabled value="${Pc(taxaCanal(c))}"></label>`}
     </div>
     ${c.canal!=='balcao'&&c.canal!=='pers'&&!taxaCanal(c)?`<p class="muted" style="margin:6px 0 0">As taxas desse canal estão em 0% na aba Preço por canal. Preencha lá a comissão real ou use "Personalizado".</p>`:''}
-    <div style="overflow-x:auto;margin-top:14px"><table>
-      <tr><th>Item</th><th class="r">Qtde.</th><th class="r">Custo unit.</th><th class="r">Preço normal unit.</th><th class="r">Custo</th><th class="r">Preço normal</th><th></th></tr>
+    <h3>O que vem no combo</h3>
+    <div style="overflow-x:auto"><table>
+      <tr><th>Item</th><th class="r">Qtde.</th><th class="r">Custo unit.</th><th class="r">Preço avulso unit.</th><th class="r">Custo</th><th class="r">Preço avulso</th><th></th></tr>
       ${k.its.map(linhaItem).join('')||'<tr><td colspan="7" class="empty">Adicione pizzas e produtos abaixo.</td></tr>'}
-      ${k.its.length?`<tr><td colspan="4"><b>Total</b>${k.temGrupo?` <span class="muted">(no pior caso: ${pcx})</span>`:''}</td><td class="r"><b>${R(k.cmv)}</b></td><td class="r"><b>${R(k.normal)}</b></td><td></td></tr>`:''}
+      ${k.its.length?`<tr><td colspan="4"><b>Total</b>${k.temGrupo?` <span class="muted">(${pcx})</span>`:''}</td><td class="r"><b>${R(k.cmv)}</b></td><td class="r"><b>${R(k.normal)}</b></td><td></td></tr>`:''}
     </table></div>
     <div class="row" style="margin-top:10px"><select id="cbAdd" style="min-width:280px">
       <optgroup label="Pizza à escolha (vários sabores)"><option value="g:todas">Qualquer sabor</option>${CATS.map(ct=>`<option value="g:${ct}">Qualquer ${ct==='Tradicional'?'Tradicional':ct==='Especial'?'Especial':'Premium'}</option>`).join('')}<option value="g:">Escolher sabores um a um</option></optgroup>
-      <optgroup label="Pizza de um sabor só">${opP}</optgroup>${opR?`<optgroup label="Produtos de revenda">${opR}<option value="gr:">Bebida ou produto à escolha…</option></optgroup>`:''}</select><button class="btn sm" onclick="addCItem()">+ Adicionar ao combo</button>${opR?'':'<span class="muted">Para incluir bebidas, cadastre em "Produtos de revenda", à esquerda.</span>'}</div>
-    <div class="grid" style="grid-template-columns:1fr 1fr;gap:14px;margin-top:16px;align-items:end">
-      <label style="font-size:14px">Preço de venda do combo (R$)<input class="inp-yel" style="font-size:22px;font-weight:700;text-align:right" value="${vIn(c.preco)}" placeholder="0,00" onchange="setC('preco',this.value,'num')"></label>
-      <label>Margem desejada para a sugestão de preço<span class="pct"><input class="inp-yel" value="${vIn(k.alvo*100,1)}" onchange="setC('margemAlvo',this.value,'pct')">%</span>${c.margemAlvo!=null?`<span class="muted" style="font-weight:400">padrão dos combos: ${Pc(mcAlvo(),0)} · <a href="#" onclick="setC('margemAlvo','','pct');return false">voltar ao padrão</a></span>`:`<span class="muted" style="font-weight:400">padrão dos combos nas Premissas</span>`}</label>
+      <optgroup label="Pizza de um sabor só">${opP}</optgroup>${opR?`<optgroup label="Bebidas e produtos de revenda">${opR}<option value="gr:">Bebida ou produto à escolha…</option></optgroup>`:''}</select><button class="btn sm" onclick="addCItem()">+ Adicionar ao combo</button>${opR?'':'<span class="muted">Para incluir bebidas, cadastre em "Bebidas e produtos de revenda", mais abaixo.</span>'}</div>
+    <h3>Preço</h3>
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:14px;align-items:end">
+      <label style="font-size:14px">Preço de venda no canal principal (R$)<input class="inp-yel" style="font-size:22px;font-weight:700;text-align:right" value="${vIn(c.preco)}" placeholder="0,00" onchange="setC('preco',this.value,'num')"></label>
+      <label>Margem desejada (para sugerir o preço)<span class="pct"><input class="inp-yel" value="${vIn(k.alvo*100,1)}" onchange="setC('margemAlvo',this.value,'pct')">%</span>${c.margemAlvo!=null?`<span class="muted" style="font-weight:400">padrão dos combos: ${Pc(mcAlvo(),0)} · <a href="#" onclick="setC('margemAlvo','','pct');return false">voltar ao padrão</a></span>`:`<span class="muted" style="font-weight:400">padrão dos combos nas Premissas</span>`}</label>
     </div>
-    ${k.vered?`<div style="display:flex;margin-top:14px;padding:12px 16px;border-radius:12px;background:${k.vered[0]==='ok'?'#e3f1e6':k.vered[0]==='warn'?'#fff1d6':'#fde3e1'}"><span><b style="font-size:17px;color:var(--${k.vered[0]==='ok'?'ok':k.vered[0]==='warn'?'warn':'bad'})">${k.vered[1]}</b> · ${k.vered[2]}${k.temGrupo?' Calculado com a escolha mais cara.':''}</span></div>`:''}
-    ${k.temGrupo&&c.preco?`<p style="margin:10px 0 0">Conforme ${tg&&tr?'a escolha do cliente':tr?'o produto escolhido':'o sabor escolhido'}, o lucro por combo vai de <b>${R(k.lucro)}</b> (${Pc(k.ml)}, ${pcx}) a <b>${R(kB.lucro)}</b> (${Pc(kB.ml)}, ${pbx}). Na média dos sabores: <b>${R(kM.lucro)}</b> (${Pc(kM.ml)}).</p>`:''}
+    <p class="muted" style="margin:6px 0 0">Os preços do iFood e da 99 ficam no Resumo, em "Quanto sobra em cada canal".</p>
+    <label style="margin-top:12px">Regras da promoção (dias, validade, observações)<textarea rows="2" onchange="setC('obs',this.value)">${esc(c.obs||'')}</textarea></label>`;
+  else if(comboSub==='sabor')corpo=porSabor;
+  else corpo=`
+    <p class="muted" style="margin:0 0 4px">Os números do canal principal${k.temGrupo?`, com a ${pcx}`:''}. Embaixo de cada um, o que ele quer dizer.</p>
     <div class="sumbox">
-      ${box('Lucro por combo',R(k.lucro),(k.temGrupo?'no pior caso · ':'')+'depois de produtos, taxas e despesas fixas',k.lucro>=0?'ok':'bad')}
-      ${box('Margem final',Pc(k.ml),'lucro ÷ preço',k.ml>=mcMin()?'ok':k.ml>=0?'warn':'bad')}
-      ${box('Margem de contribuição',Pc(k.mc),R(k.contrib)+' antes das despesas fixas')}
-      ${box('Markup / CMV',Mx(k.mk),'CMV '+Pc(k.cmvP))}
+      ${box('Sobra por combo',R(k.lucro),'',k.lucro>=0?'ok':'bad','O que fica no caixa depois de pagar tudo: produtos, taxas e a parte das despesas fixas.')}
+      ${box('Margem final',Pc(k.ml),'',k.ml>=mcMin()?'ok':k.ml>=0?'warn':'bad','Quanto da venda sobra. Mínimo dos combos: '+Pc(mcMin(),0)+'.')}
+      ${box('Margem de contribuição',Pc(k.mc),R(k.contrib),'','O que sobra antes das despesas fixas: ajuda a pagar aluguel, salários etc.')}
+      ${box('Markup',Mx(k.mk),'CMV '+Pc(k.cmvP),'','Quantas vezes o preço cobre o custo dos produtos. CMV = quanto do preço vai para os produtos.')}
     </div>
     <div class="sumbox">
-      ${box('Custo dos produtos',R(k.cmv),k.temGrupo?pcx:'')}
-      ${box('Taxas e impostos',R(k.taxas),Pc(k.tx)+' do preço')}
-      ${box('Despesas fixas rateadas',R(k.est),k.nP+' pizza'+(k.nP===1?'':'s')+' × '+R(estruturalPP()))}
-      ${box('Desconto para o cliente',isFinite(k.desc)?Pc(k.desc):'—',k.normal?'separado sairia '+R(k.normal):'')}
+      ${box('Custo dos produtos',R(k.cmv),k.temGrupo?pcx:'','','Ingredientes e caixa das pizzas + bebidas.')}
+      ${box('Taxas e impostos',R(k.taxas),Pc(k.tx)+' do preço','','Impostos sobre a venda + comissão e taxas do canal.')}
+      ${box('Despesas fixas rateadas',R(k.est),k.nP+' pizza'+(k.nP===1?'':'s')+' × '+R(estruturalPP()),'','A parte do aluguel, salários e contas que cada pizza precisa pagar.')}
+      ${box('Desconto para o cliente',isFinite(k.desc)?Pc(k.desc):'—',k.normal?'separado sairia '+R(k.normal):'','','Quanto o cliente economiza em relação aos itens avulsos.')}
     </div>
-    ${porSabor}
-    <h3>Preços de referência para este combo${k.temGrupo?` (${pcx})`:''}</h3>
-    <table>
-      <tr><td>Preço mínimo (lucro zero, só empata)</td><td class="r"><b>${R(k.pMin)}</b></td></tr>
-      <tr><td>Preço para atingir o piso de margem dos combos (${Pc(mcMin(),0)})</td><td class="r"><b>${R(k.pPiso)}</b></td></tr>
-      <tr><td>Preço para a margem desejada (${Pc(k.alvo,0)})</td><td class="r"><b>${R(k.pAlvo)}</b> <button class="icon" onclick="setC('preco','${vIn(Math.ceil(k.pAlvo)-0.01)}','num')">usar ${R(Math.ceil(k.pAlvo)-0.01)}</button></td></tr>
-      ${k.normal&&k.preco?`<tr><td>Lucro se os mesmos itens fossem vendidos separados, no preço normal</td><td class="r">${R(k.lucroSep)}</td></tr>
-      <tr><td>Diferença de lucro por venda com o combo</td><td class="r"><b style="color:var(--${k.lucro-k.lucroSep>=0?'ok':'bad'})">${k.lucro-k.lucroSep>=0?'+':''}${R(k.lucro-k.lucroSep)}</b></td></tr>
-      ${k.lucro>0&&k.lucroSep>k.lucro?`<tr><td colspan="2" class="muted">Para lucrar o mesmo que vendendo separado, o combo precisa vender ${N(k.lucroSep/k.lucro,2)} vezes mais (${Pc(k.lucroSep/k.lucro-1,0)} a mais de vendas). Vale se ele trouxer clientes novos ou pedidos que não aconteceriam.</td></tr>`:''}`:''}
-    </table>
-    <label style="margin-top:12px">Observações (regras da promoção, dias, validade)<textarea rows="2" onchange="setC('obs',this.value)">${esc(c.obs||'')}</textarea></label>
-    <p class="muted">Custo da pizza = insumos + caixa da ficha técnica. Preço normal da pizza = preço praticado (ou o sugerido, se não houver). Na "pizza à escolha", os números principais usam o sabor de maior custo, para você não ter surpresa. Taxas = impostos sobre a venda (Premissas, seção 10) + taxa do canal.</p>
+    <p class="muted" style="margin-top:12px">Custo da pizza = insumos + caixa da ficha técnica. Preço avulso da pizza = preço praticado (ou o sugerido, se não houver). Na "pizza à escolha", os números principais usam o sabor de maior custo. Taxas = impostos sobre a venda (Premissas, seção 10) + taxa do canal.</p>`;
+  $('comboEditor').innerHTML=`<div class="card">
+    <div class="row" style="justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px"><h2 style="margin:0">${esc(c.nome)}</h2><span class="row"><button class="btn sm sec" onclick="duplicarCombo('${c.id}')">Duplicar</button><button class="btn sm danger" onclick="excluirCombo('${c.id}')">Excluir</button></span></div>
+    <div class="seg cb-subs">${subs.map(([v,l])=>`<button class="${v===comboSub?'on':''}" onclick="comboSub='${v}';rComboEditor()">${l}</button>`).join('')}</div>
+    <div class="cb-corpo">${corpo}</div>
   </div>`;
 }
+function setPrecoCanalCb(cid,canal,v){const c=db.combos.find(x=>x.id===cid);if(!c)return;const s=String(v).trim(),n=num(s);if(s&&!(n>0))return toast('Preço inválido');const p=n>0?Math.round(n*100)/100:null;
+  if(c.canal!=='pers'&&canalPC(c.canal)===canal)c.preco=p;else{if(!c.precosCanal)c.precosCanal={};if(p)c.precosCanal[canal]=p;else delete c.precosCanal[canal]}
+  salvar();rCombos()}
 function painelSabores(it,n){const sel=new Set(it.refs||[]),sb=new Set(it.soBalcao||[]);
   return `<div class="row" style="margin-bottom:8px"><b>Sabores permitidos:</b>
     <button class="btn sm sec" onclick="marcarGrupo(${n},'todas')">Todos</button>${CATS.map(ct=>`<button class="btn sm sec" onclick="marcarGrupo(${n},'${ct}')">+ todos ${ct==='Tradicional'?'Tradicionais':ct==='Especial'?'Especiais':'Premium'}</button>`).join('')}<button class="btn sm sec" onclick="marcarGrupo(${n},'nenhum')">Limpar</button><button class="btn sm sec" onclick="premiumSoBalcao(${n})" title="Marca os sabores Premium como disponíveis só no balcão e no WhatsApp">Premium só no balcão</button></div>
@@ -1061,7 +1131,7 @@ function addCItem(){const v=$('cbAdd').value;if(!v)return;const[tp,ref]=v.split(
   if(tp==='g'){const refs=ref?pizzas().filter(f=>ref==='todas'||f.categoria===ref).map(f=>f.id):[];c.itens.push({tipo:'grupo',refs,qtd:1});grupoAberto=c.itens.length-1;salvar();rCombos();toast(ref?`${refs.length} sabores marcados; ajuste se quiser`:'Marque os sabores permitidos');return}
   if(tp==='gr'){c.itens.push({tipo:'grupoRev',refs:db.revenda.slice(0,1).map(v=>v.id),qtd:1});grupoAberto=c.itens.length-1;salvar();rCombos();toast('Marque os produtos que o cliente pode escolher');return}
   c.itens.push({tipo:tp==='p'?'pizza':'rev',ref,qtd:1});salvar();rCombos()}
-function novoCombo(){const c={id:'c'+Date.now().toString(36),nome:'Novo combo',canal:'balcao',taxaPers:0,preco:null,margemAlvo:null,itens:[],obs:''};db.combos.push(c);comboAtual=c.id;salvar();rCombos();toast('Combo criado: adicione os itens e o preço')}
+function novoCombo(){comboSub='montar';const c={id:'c'+Date.now().toString(36),nome:'Novo combo',canal:'balcao',taxaPers:0,preco:null,margemAlvo:null,itens:[],obs:''};db.combos.push(c);comboAtual=c.id;salvar();rCombos();toast('Combo criado: adicione os itens e o preço')}
 function duplicarCombo(id){const o=db.combos.find(c=>c.id===id),c=clone(o);c.id='c'+Date.now().toString(36);c.nome=o.nome+' (cópia)';db.combos.push(c);comboAtual=c.id;salvar();rCombos()}
 function excluirCombo(id){const c=db.combos.find(x=>x.id===id);confirmar('Excluir combo?',`"${c.nome}" será apagado.`,()=>{db.combos=db.combos.filter(x=>x.id!==id);comboAtual=null;salvar();rCombos()},'Excluir')}
 function addRev(){const n=$('rvNome').value.trim(),c=num($('rvCusto').value),p=num($('rvPreco').value);if(!n)return toast('Informe o nome');if(!(c>=0))return toast('Informe o custo');

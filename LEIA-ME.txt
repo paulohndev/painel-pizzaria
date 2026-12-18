@@ -375,6 +375,17 @@ DESPESAS: NOTA SÓ COM O VALOR TOTAL (v2.21.0)
 - Não entra no histórico de preços (não tem itens) nem no alerta de compra fora do padrão.
 - Achou a nota depois? Edite, desmarque a opção e detalhe os itens: a nota vira normal.
 
+CARDÁPIO > COMBOS MAIS ORGANIZADOS (v2.22.0)
+- No topo, "Seus combos e promoções": cada combo com o que o cliente leva em palavras simples
+  e, para Balcão, iFood e 99, o preço, quanto sobra por combo e a avaliação (Vale a pena /
+  Margem baixa / Dá prejuízo). Dá para comparar tudo de uma vez.
+- Clicando num combo, os detalhes ficam separados em abas:
+  Resumo (o que leva, avaliação, quanto sobra em cada canal com o preço editável ali mesmo,
+  quanto cobrar), O que vem e preço (montar o combo), Por sabor (quanto sobra com cada sabor)
+  e Contas detalhadas (cada número com uma explicação do que significa).
+- "Bebidas e produtos de revenda" virou um quadro próprio, com quanto sobra avulso e em
+  quais combos cada produto entra.
+
 VIGIA E ALERTAS EM TEMPO REAL
 -----------------------------
 Dê dois cliques UMA VEZ em "Ligar vigia e alertas (Windows).bat".
