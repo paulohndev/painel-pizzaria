@@ -1014,7 +1014,8 @@ function mesFolha(ym){if(!EQ||!EQ.db.folhas[ym])return null;const t={prov:0,liq:
     const v=f.vinculo in t.porV?f.vinculo:'clt';t.porV[v]+=r.totProv;t.nV[v]++});return t}
 function mes(ym){const d=mesDesp(ym),fo=mesFolha(ym),usaEq=!!(fo&&fo.prov>0);
   const pessoal=(usaEq?fo.prov:0)+d.folhaDesp,custos=d.tot+(usaEq?fo.prov:0),fat=d.fat,outras=Math.max(0,custos-d.cmv-pessoal);
-  return{ym,d,fo,fat,custos,cmv:d.cmv,pessoal,outras,usaEq,res:fat-custos,margem:(fat-custos)/fat}}
+  const semCusto=!(custos>0);
+  return{ym,d,fo,fat,custos,cmv:d.cmv,pessoal,outras,usaEq,semCusto,res:semCusto?NaN:fat-custos,margem:semCusto?NaN:(fat-custos)/fat}}
 function janela(ym,n=12){const out=[];let m=ym;for(let i=0;i<n;i++){out.unshift(m);m=antMes(m)}
   const tem=m=>{const x=mes(m);return x.fat>0||x.custos>0};while(out.length>1&&!tem(out[0]))out.shift();return out}
 
@@ -1122,8 +1123,8 @@ function render(){if(!mesRef)return;const m=mes(mesRef),pa=antMes(mesRef),p=mes(
   const desperd=desperdMes(mesRef),dpa=desperdMes(pa);
   $('kp').innerHTML=[
     kpi('Faturamento',m.fat>0?K(m.fat):'—',m.fat>0?(fatDias(mesRef).length?`${fatDias(mesRef).length} dia(s) lançado(s)`:R(m.fat)):'lance no app Despesas › Faturamento',(()=>{const fc=fatComp(mesRef);if(fc&&mesRef===hoje().slice(0,7)){const v=(fc.cur-fc.prev)/fc.prev;return `<span class="dl ${v>=0?'good':'bad'}">${v>=0?'▲':'▼'} ${Pc(Math.abs(v))} <span>vs dias 1 a ${fc.ult} de ${fMesC(pa)}</span></span>`}if(mesRef===hoje().slice(0,7)){const pj=projMes(mesRef);if(isFinite(pj)&&p.fat>0){const v=(pj-p.fat)/p.fat;return `<span class="dl ${v>=0?'good':'bad'}">projeção ${v>=0?'▲':'▼'} ${Pc(Math.abs(v))} <span>vs ${fMesC(pa)}</span></span>`}return '<span class="dl neu">mês em andamento</span>'}return dl(m.fat,p.fat,true,pa)})(),COR.fat),
-    kpi('Gastos do mês',K(m.custos),`${m.d.ls.length} lançamento(s)${m.usaEq?' + folha':''}`,dl(m.custos,p.custos,false,pa),COR.custo),
-    kpi('Resultado',isFinite(m.res)?K(m.res):'—',isFinite(m.margem)?`margem de ${Pc(m.margem)}`:'precisa do faturamento',isFinite(m.res)&&isFinite(p.res)&&p.custos>0?dl(m.res,p.res,true,pa):'<span class="dl neu">sem gastos no mês anterior para comparar</span>',COR.res),
+    kpi('Gastos do mês',K(m.custos),`${m.d.ls.length} lançamento(s)${m.usaEq?' + folha':''}`,m.semCusto?'<span class="dl neu">nenhuma despesa lançada ainda neste mês</span>':dl(m.custos,p.custos,false,pa),COR.custo),
+    kpi('Resultado',isFinite(m.res)?K(m.res):'—',m.semCusto?'falta lançar os gastos do mês':isFinite(m.margem)?`margem de ${Pc(m.margem)}`:'precisa do faturamento',isFinite(m.res)&&isFinite(p.res)&&p.custos>0?dl(m.res,p.res,true,pa):m.semCusto?'<span class="dl neu"> </span>':'<span class="dl neu">sem gastos no mês anterior para comparar</span>',COR.res),
     kpi('CMV (insumos ÷ faturamento)',m.fat>0?Pc(m.cmv/m.fat):'—',`${R0(m.cmv)} em ingredientes e bebidas`,dlPP(m.cmv/m.fat,p.cmv/p.fat,false,pa),COR.cmv),
     kpi('Pessoal ÷ faturamento',m.fat>0&&m.pessoal>0?Pc(m.pessoal/m.fat):'—',m.pessoal>0?(m.usaEq&&m.d.folhaDesp>0?`folha ${R0(m.fo.prov)} + ${R0(m.d.folhaDesp)} em Despesas`:`${R0(m.pessoal)} ${m.usaEq?'(app Equipe)':'(lançado em Despesas)'}`):'sem folha no mês',m.pessoal>0?dlPP(m.pessoal/m.fat,p.pessoal/p.fat,false,pa):'<span class="dl neu"> </span>',PAL[2]),
     kpi('Desperdício',R0(desperd.tot),m.cmv>0?`${Pc(desperd.tot/m.cmv)} do que foi comprado em insumos`:`${desperd.ls.length} registro(s)`,dl(desperd.tot,dpa.tot,false,pa),PAL[6])].join('');
@@ -1135,12 +1136,14 @@ function render(){if(!mesRef)return;const m=mes(mesRef),pa=antMes(mesRef),p=mes(
 }
 function rHero(m){const f=S.desp?'':'';const src=Object.keys(APPS).map(k=>{const s=S[k];return s?`<span class="fonte">✓ ${APPS[k].nome}${s.em?' · salvo em '+new Date(s.em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}${s.origem!=='navegador'?' · '+s.origem:''}</span>`:`<span class="fonte off">${APPS[k].nome}: sem dados${k==='fich'?' (usando a planilha original)':''}</span>`}).join('');
   let txt;
-  if(m.fat>0)txt=`A pizzaria faturou <b>${R(m.fat)}</b> e teve <b>${R(m.custos)}</b> de gastos lançados. ${m.res>=0?`Sobraram <b>${R(m.res)}</b>, uma margem de <b>${Pc(m.margem)}</b>.`:`O mês fechou <b>${R(m.res)}</b> no negativo.`}`;
+  if(m.fat>0&&m.semCusto)txt=`A pizzaria faturou <b>${R(m.fat)}</b>. Ainda não há despesas nem folha lançadas para este mês, então o resultado e a margem aparecem quando os gastos forem lançados no app Despesas.`;
+  else if(m.fat>0)txt=`A pizzaria faturou <b>${R(m.fat)}</b> e teve <b>${R(m.custos)}</b> de gastos lançados. ${m.res>=0?`Sobraram <b>${R(m.res)}</b>, uma margem de <b>${Pc(m.margem)}</b>.`:`O mês fechou <b>${R(m.res)}</b> no negativo.`}`;
   else txt=`Ainda não há faturamento lançado para este mês. Até agora são <b>${R(m.custos)}</b> em gastos. Lance o faturamento dos dias no app Despesas, na aba Faturamento, para ver lucro e margens.`;
   if(mesRef===hoje().slice(0,7)){const xs=fatDias(mesRef);txt+=xs.length?` Mantendo a média de ${R(soma(xs.map(x=>x.v))/xs.length)} por dia, o mês deve fechar perto de <b>${R(soma(xs.map(x=>x.v))/xs.length*(+fimMesP(mesRef).slice(8)))}</b>.`:` <span style="opacity:.85">(mês em andamento)</span>`}
   $('hero').innerHTML=`<h2>${fMesT(mesRef).replace(' de ',' de <span>')}</span></h2><p>${txt}</p><div class="fontes">${src}</div>`}
 function rCem(m){$('cemMes').textContent=fMes(mesRef)+' · de faturamento';
   if(!(m.fat>0)){$('cem').innerHTML=nada('Precisa do faturamento do mês para fazer esta conta.','desp');return}
+  if(m.semCusto){$('cem').innerHTML=nada('Lance as despesas do mês para ver para onde vai cada R$ 100.','desp');return}
   const segs=[['Insumos (CMV)',m.cmv,COR.cmv],['Pessoal',m.pessoal,COR.pes],['Outros gastos',m.outras,COR.out],[m.res>=0?'Sobra (resultado)':'Faltou',Math.abs(m.res),m.res>=0?COR.luc:'#7a7069']];
   const base=m.res>=0?m.fat:m.custos;
   $('cem').innerHTML=`<div class="cem">${segs.filter(s=>s[1]>0&&(m.res>=0||s[0]!=='Faltou')).map(s=>{const w=s[1]/base*100;return `<div style="flex:${w} 1 0;background:${s[2]}" data-tip="${esc(`<b>${s[0]}</b><br>${R(s[1])} · R$ ${(s[1]/m.fat*100).toFixed(2).replace('.',',')} de cada R$ 100`)}">${w>=8?'R$ '+Math.round(s[1]/m.fat*100):''}</div>`}).join('')}</div>
@@ -1382,7 +1385,7 @@ function textoSocios(ym,m,p,pa,pd,pp,parcial,prox){const L=[],v=(a,b)=>isFinite(
   if(parcial&&pd.xs.length){const pj=pd.med*(+fimMesP(ym).slice(8));L.push(`📈 Projeção do mês: ${R0(pj)}${p.fat>0?` (${pj>=p.fat?'▲':'▼'} ${Pc(Math.abs((pj-p.fat)/p.fat))} vs ${fMesC(pa)})`:''}`)}
   if(sc)L.push('_Ainda sem despesas lançadas neste mês._');
   else{L.push(`📉 Gastos: *${R(m.custos)}*`);
-  if(m.fat>0)L.push(`${m.res>=0?'✅':'⚠️'} Resultado: *${R(m.res)}* (margem de ${Pc(m.margem)})`)}
+  if(m.fat>0&&isFinite(m.res))L.push(`${m.res>=0?'✅':'⚠️'} Resultado: *${R(m.res)}* (margem de ${Pc(m.margem)})`)}
   if(pd.ped)L.push(`🍕 Pedidos: ${fmtInt(pd.ped)} · ticket médio ${R(pd.tk)}`);
   if(m.fat>0&&!sc)L.push(`🧀 CMV: ${Pc(m.cmv/m.fat)} · 👥 Pessoal: ${Pc(m.pessoal/m.fat)}`);
   const top=Object.entries(m.d.porCat).sort((a,b)=>b[1]-a[1])[0];if(top)L.push(`🔝 Maior gasto: ${top[0]} (${R(top[1])})`);
