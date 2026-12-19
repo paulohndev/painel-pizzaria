@@ -128,6 +128,28 @@ svg text{font-family:"Segoe UI",system-ui,Arial,sans-serif}
 .pz-v{text-align:right;line-height:1.15}.pz-v b{display:block;font-size:14px}.pz-v span{font-size:11px;color:var(--mut)}
 /* preço por canal */
 .cc-wrap{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+.canal-taxas>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.canal-taxas>summary::-webkit-details-marker{display:none}
+.canal-taxas .ct-tit{font-family:var(--disp,inherit);font-size:18px;font-weight:700}
+.canal-taxas .ct-res{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:13.5px;flex:1}
+.canal-taxas .ct-res i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--cc);margin-right:5px}
+.canal-taxas[open] .ct-bt{visibility:hidden}
+.canal-ver{margin-left:auto}
+.canal-ajuda{margin-top:10px}
+.canal-ajuda>summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--red)}
+@media (max-width:700px){
+  #tCanal thead{display:none}
+  #tCanal,#tCanal tbody{display:block;width:100%}
+  #tCanal tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;padding:12px 0;border-bottom:1px solid var(--line)}
+  #tCanal td{display:block;padding:0!important;border:0!important;text-align:left!important;min-width:0}
+  #tCanal td:nth-child(1){grid-column:1/3}
+  #tCanal td:nth-child(2){grid-column:3;text-align:right!important}
+  #tCanal td[data-l]::before{content:attr(data-l);display:block;font-size:11px;color:var(--mut);margin-bottom:2px}
+  #tCanal td[colspan]{grid-column:1/-1}
+  #tCanal .cp-in{width:100%}
+  #tCanal small{white-space:normal;overflow-wrap:anywhere}
+}
+@media (max-width:700px){.canal-ver{margin-left:0;width:100%;overflow-x:auto}.canal-taxas .ct-res{flex-basis:100%}}
 .cc{border:1px solid var(--line);border-top:4px solid var(--cc);border-radius:12px;padding:12px 14px}
 .cc h3{margin:0 0 8px;color:var(--cc)}
 .cc-g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cc-g input{width:80px;text-align:right}
@@ -454,17 +476,19 @@ rect.maria-x{transform-box:fill-box;transform-origin:0 50%;animation:cresceX .7s
 
 <!-- PREÇO POR CANAL -->
 <section id="tab-canais" class="hidden">
-  <div class="card">
-    <div class="row" style="justify-content:space-between;align-items:flex-start;gap:16px"><div><h2 style="margin-bottom:6px">Taxas de cada canal</h2>
+  <details class="card canal-taxas" id="canalTaxas">
+    <summary><span class="ct-tit">Taxas de cada canal</span><span class="ct-res" id="canalTaxasRes"></span><span class="btn sm sec ct-bt">Editar taxas</span></summary>
+    <div class="row" style="justify-content:space-between;align-items:flex-start;gap:16px;margin-top:12px"><div>
       <p class="muted" style="margin:0;max-width:78ch">Os valores iniciais vêm do que aconteceu em outubro: no iFood, comissão de 18%, taxas de 3% e anúncios de 5%; na 99, comissão e entrega de 18%, taxas de 5% e anúncios mais frete grátis de 19%. Confira no portal de cada app e ajuste aqui quando mudar.</p></div>
       <label style="min-width:170px">Impostos sobre a venda<span class="row" style="gap:4px;flex-wrap:nowrap"><input class="num" id="canalImp" onchange="setImpCanal(this.value)" style="width:90px"><b>%</b></span><span class="muted" style="font-weight:400">vale para todos os canais</span></label></div>
     <div class="cc-wrap" id="canalCfg"></div>
-  </div>
+  </details>
   <div class="grid kpis" id="canalKpis" style="grid-template-columns:repeat(2,1fr);margin-bottom:18px"></div>
   <div class="card">
     <div class="row" style="justify-content:space-between"><div class="row"><input type="search" id="buscaCanal" placeholder="Buscar sabor" style="width:220px">
-      <label class="row" style="flex-direction:row;gap:6px;font-weight:600;color:var(--ink)"><input type="checkbox" id="canalAten" onchange="canalSoAtencao=this.checked;rCanais()"> Só as que precisam de atenção</label></div></div>
-    <p class="muted" style="margin:10px 0 0"><b>Ideal</b> = preço no app para sobrar no seu bolso o mesmo que sobra na venda de balcão (já descontando taxas, impostos, ingredientes e custos fixos), sem nunca ficar abaixo da margem mínima. <b>Mín.</b> = abaixo disso a margem fica menor que o mínimo das premissas (<span id="canalMin"></span>). Digite nos campos amarelos o preço que você cobra hoje em cada canal.</p>
+      <label class="row" style="flex-direction:row;gap:6px;font-weight:600;color:var(--ink)"><input type="checkbox" id="canalAten" onchange="canalSoAtencao=this.checked;rCanais()"> Só as que precisam de atenção</label></div>
+      <div class="seg canal-ver" id="canalVer"><button data-v="todos" class="on">Comparar todos</button><button data-v="balcao">Balcão</button><button data-v="ifood">iFood</button><button data-v="food99">99</button></div></div>
+    <details class="canal-ajuda"><summary>Como ler esta tabela</summary><p class="muted" style="margin:8px 0 0"><b>Ideal</b> = preço no app para sobrar no seu bolso o mesmo que sobra na venda de balcão (já descontando taxas, impostos, ingredientes e custos fixos), sem nunca ficar abaixo da margem mínima. <b>Mín.</b> = abaixo disso a margem fica menor que o mínimo das premissas (<span id="canalMin"></span>). Digite nos campos amarelos o preço que você cobra hoje em cada canal.</p></details>
   </div>
   <div class="card" style="overflow-x:auto"><table id="tCanal" class="tcanal"></table></div>
   <div class="card" style="overflow-x:auto"><div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="margin-bottom:6px">Combos e promoções</h2><button class="btn sm sec" onclick="irAba('combos')">Montar ou editar combos</button></div>
@@ -1278,6 +1302,10 @@ function resetar(){confirmar('Restaurar dados da planilha?','Todas as alteraçõ
 const CANAIS_PC=[{id:'balcao',nome:'Balcão e WhatsApp',curto:'Balcão',cor:'#6e0000'},{id:'ifood',nome:'iFood',curto:'iFood',cor:'#ea1d2c'},{id:'food99',nome:'99Food',curto:'99',cor:'#d49a00'}];
 const CANAL_PADRAO={balcao:{com:0,pag:.02,mkt:0,fixo:0},ifood:{com:.18,pag:.03,mkt:.05,fixo:0},food99:{com:.18,pag:.05,mkt:.19,fixo:0}};
 let canalSoAtencao=false;
+/* canal mostrado na tabela de Preço por canal (fica lembrado); no celular sempre um canal por vez */
+let canalVer=(()=>{try{return localStorage.getItem('maria_canal_ver')||'todos'}catch(e){return 'todos'}})();
+document.addEventListener('click',e=>{const b=e.target.closest('#canalVer button');if(!b)return;canalVer=b.dataset.v;try{localStorage.setItem('maria_canal_ver',canalVer)}catch(x){}rCanais()});
+matchMedia('(max-width:700px)').addEventListener('change',()=>{if(!$('tab-canais').classList.contains('hidden'))rCanais()});
 function cfgCanais(){const p=db.prem;if(!p.canais)p.canais={imp:(p.markup&&p.markup.impostos!=null)?p.markup.impostos:.06};
   CANAIS_PC.forEach(c=>{if(!p.canais[c.id])p.canais[c.id]={...CANAL_PADRAO[c.id]}});return p.canais}
 function impVenda(){const m=P().markup;return m&&m.impostos!=null?m.impostos:(cfgCanais().imp||0)}
@@ -1306,6 +1334,12 @@ function rCanais(){const k=cfgCanais(),imp=impVenda();
       ${c.id==='balcao'?'':inp('mkt','Anúncios e promoções','Anúncios, cupons e frete grátis pagos pela loja, em % das vendas no app')}
       <label title="Custo a mais por pizza só neste canal, como embalagem extra ou brinde">Custo extra por pizza<span class="row" style="gap:4px;flex-wrap:nowrap"><b>R$</b><input class="num" id="cc_${c.id}_fixo" value="${vIn(v.fixo||0,2)}" onchange="setCanalCfg('${c.id}','fixo',this.value)"></span></label></div>
       <div class="cc-tot">De cada <b>R$ 100</b> vendidos, <b>R$ ${(t*100).toFixed(2).replace('.',',')}</b> vão para taxas e impostos.</div></div>`}).join('');
+  /* resumo das taxas (o quadro com os campos fica recolhido: muda pouco) */
+  $('canalTaxasRes').innerHTML=CANAIS_PC.map(c=>`<span style="--cc:${c.cor}"><i></i>${esc(c.curto)} <b>${Pc(txCanal(c.id),0)}</b></span>`).join('')+`<span class="muted">de cada venda vão para taxas e impostos</span>`;
+  /* canal escolhido para a tabela: no celular, um canal por vez (10 colunas não cabem) */
+  const estreito=matchMedia('(max-width:700px)').matches, ver=(canalVer==='todos'&&estreito)?'ifood':canalVer;
+  $('canalVer').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.v===ver);b.classList.toggle('hidden',estreito&&b.dataset.v==='todos')});
+  const CV=ver==='todos'?CANAIS_PC:CANAIS_PC.filter(c=>c.id===ver), naTela=y=>ver==='todos'||y.c.id===ver;
   const rs=pizzas().map(precificar),ls=rs.map(r=>({r,cs:linhaCanais(r)}));
   // resumo por canal
   $('canalKpis').innerHTML=CANAIS_PC.filter(c=>c.id!=='balcao').map(c=>{const it=ls.map(x=>x.cs.find(y=>y.c.id===c.id)),comP=it.filter(y=>y.p),ab=comP.filter(y=>y.st!=='ok'),sem=it.length-comP.length;
@@ -1318,11 +1352,11 @@ function rCanais(){const k=cfgCanais(),imp=impVenda();
   const cel=(x,y)=>{const id=`cp_${x.r.f.id}_${y.c.id}`;
     const inp=`<input class="cell num inp-yel cp-in" id="${id}" value="${y.p?vIn(y.p):''}" placeholder="${y.c.id==='balcao'?'praticado':'R$'}" onchange="setPrecoCanal('${x.r.f.id}','${y.c.id}',this.value)">`;
     const sob=y.x?`<span class="cp-s ${y.st}"><b>${y.x.sob<0?'−':''}${R(Math.abs(y.x.sob))}</b><small>${y.x.sob<0?'prejuízo':Pc(y.x.m,0)}${y.c.id!=='balcao'&&isFinite(y.alvo)&&y.x.sob>=0?` · ${y.x.sob>=y.alvo-.5?'= balcão ou mais':'−'+R(y.alvo-y.x.sob)+' vs balcão'}`:''}</small></span>`:'<span class="muted">—</span>';
-    if(y.c.id==='balcao')return `<td class="r cp-g">${inp}<small class="cp-sug">sugerido ${R(y.ideal)}</small></td><td class="r cp-sob">${sob}</td>`;
-    return `<td class="r cp-ideal cp-g" title="${esc(`Mínimo para não ficar abaixo de ${Pc(P().margemMin,0)} de margem: ${R(y.min)}`)}"><b>${R(y.ideal)}</b><small>mín. ${R(y.min)}</small></td><td class="r">${inp}</td><td class="r cp-sob">${sob}</td>`};
-  $('tCanal').innerHTML=`<thead><tr><th rowspan="2">Pizza</th><th rowspan="2" class="r">Custo<br><small>ingredientes + fixos</small></th>${CANAIS_PC.map(c=>`<th colspan="${c.id==='balcao'?2:3}" class="cp-gh" style="--cc:${c.cor}">${c.nome}${c.id!=='balcao'?` <button class="icon" onclick="preencherCanal('${c.id}')" title="Coloca o preço ideal nas pizzas que ainda estão sem preço neste canal">preencher vazios</button>`:''}</th>`).join('')}</tr>
-    <tr>${CANAIS_PC.map(c=>`${c.id==='balcao'?'':'<th class="r">Ideal</th>'}<th class="r">Você cobra</th><th class="r">Sobra</th>`).join('')}</tr></thead><tbody>`+
-    (vis.length?vis.map(x=>`<tr><td><b>${esc(nomeCurto(x.r.f))}</b><br><span class="muted">${esc(x.r.f.categoria||'')}</span></td><td class="r">${R(x.r.ct)}</td>${x.cs.map(y=>cel(x,y)).join('')}</tr>`).join(''):`<tr><td colspan="10" class="empty">${canalSoAtencao?'Nenhuma pizza precisa de atenção. 👍':'Nenhuma pizza encontrada.'}</td></tr>`)+'</tbody>';
+    if(y.c.id==='balcao')return `<td class="r cp-g" data-l="Você cobra">${inp}<small class="cp-sug">sugerido ${R(y.ideal)}</small></td><td class="r cp-sob" data-l="Sobra">${sob}</td>`;
+    return `<td class="r cp-ideal cp-g" data-l="Ideal" title="${esc(`Mínimo para não ficar abaixo de ${Pc(P().margemMin,0)} de margem: ${R(y.min)}`)}"><b>${R(y.ideal)}</b><small>mín. ${R(y.min)}</small></td><td class="r" data-l="Você cobra">${inp}</td><td class="r cp-sob" data-l="Sobra">${sob}</td>`};
+  $('tCanal').innerHTML=`<thead><tr><th rowspan="2">Pizza</th><th rowspan="2" class="r">Custo<br><small>ingredientes + fixos</small></th>${CV.map(c=>`<th colspan="${c.id==='balcao'?2:3}" class="cp-gh" style="--cc:${c.cor}">${c.nome}${c.id!=='balcao'?` <button class="icon" onclick="preencherCanal('${c.id}')" title="Coloca o preço ideal nas pizzas que ainda estão sem preço neste canal">preencher vazios</button>`:''}</th>`).join('')}</tr>
+    <tr>${CV.map(c=>`${c.id==='balcao'?'':'<th class="r">Ideal</th>'}<th class="r">Você cobra</th><th class="r">Sobra</th>`).join('')}</tr></thead><tbody>`+
+    (vis.length?vis.map(x=>`<tr><td><b>${esc(nomeCurto(x.r.f))}</b><br><span class="muted">${esc(x.r.f.categoria||'')}</span></td><td class="r">${R(x.r.ct)}</td>${x.cs.filter(naTela).map(y=>cel(x,y)).join('')}</tr>`).join(''):`<tr><td colspan="10" class="empty">${canalSoAtencao?'Nenhuma pizza precisa de atenção. 👍':'Nenhuma pizza encontrada.'}</td></tr>`)+'</tbody>';
   rCanaisCombos();
 }
 function comboCanais(c){const k=calcCombo(c),own=c.canal==='pers'?null:canalPC(c.canal),ref=k.preco>0?k.lucro:null,mn=mcMin();
