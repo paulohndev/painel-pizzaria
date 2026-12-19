@@ -164,6 +164,9 @@ label.nt-modo{display:flex!important;flex-direction:row!important;gap:10px;align
 label.nt-modo input{width:18px!important;height:18px;min-height:0!important;margin:0!important;padding:0!important;flex:none;accent-color:#7a1010}
 label.nt-modo span{display:inline}
 .tag-semitens{font-size:11px;background:#faf3e8;color:#8a5a14;border-radius:999px;padding:1px 8px;margin-left:6px;font-weight:600}
+#dashVazio{display:none}
+#tab-dash.dash-vazio #dashVazio{display:block}
+#tab-dash.dash-vazio .dv-some{display:none}
 .ld-voltar{margin:4px 0 -6px}
 @media (max-width:700px){
   #itDet .grid.kpis,#lcDet .grid.kpis,#mcDet .grid.kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}
@@ -564,27 +567,28 @@ rect.maria-x{transform-box:fill-box;transform-origin:0 50%;animation:cresceX .7s
       <span class="row"><input type="month" id="relMes"><button class="btn yel" onclick="gerarRelatorio()">Gerar relatório do mês</button></span>
     </div>
     <div class="grid kpis" id="kpis" style="margin-bottom:18px"></div>
+    <div class="card dash-vazio-aviso" id="dashVazio"></div>
     <div class="card" id="resCard"><h2>Resultado do período <span class="muted">· faturamento × todas as despesas do período</span></h2><div id="resBox"></div></div>
     <div class="grid two">
-      <div class="card"><h2>Gastos por categoria</h2><div id="gCat"></div></div>
+      <div class="card dv-some"><h2>Gastos por categoria</h2><div id="gCat"></div></div>
       <div class="card"><h2 id="orcTitulo">Orçamento do mês</h2><div id="orcBox"></div></div>
     </div>
     <div class="grid two">
-      <div class="card"><h2>Gastos por forma de pagamento</h2><div id="gPag"></div></div>
+      <div class="card dv-some"><h2>Gastos por forma de pagamento</h2><div id="gPag"></div></div>
       <div class="card"><h2>Contas a pagar</h2><div id="aPagarBox"></div></div>
     </div>
-    <div class="card"><h2>Gastos por mês</h2><div id="gMes"></div></div>
-    <h2 class="sec-t">Compras: preços, locais e marcas</h2>
-    <div class="grid kpis" id="dcKpis" style="margin-bottom:18px"></div>
-    <div class="grid two">
+    <div class="card dv-some"><h2>Gastos por mês</h2><div id="gMes"></div></div>
+    <h2 class="sec-t dv-some">Compras: preços, locais e marcas</h2>
+    <div class="grid kpis dv-some" id="dcKpis" style="margin-bottom:18px"></div>
+    <div class="grid two dv-some">
       <div class="card"><h2>Itens que mais subiram de preço</h2><div id="dcSobe"></div></div>
       <div class="card"><h2>Itens que ficaram mais baratos</h2><div id="dcDesce"></div></div>
     </div>
-    <div class="grid two">
+    <div class="grid two dv-some">
       <div class="card"><h2>Gastos por local de compra</h2><div id="dcLocal"></div></div>
       <div class="card"><h2>Gastos por marca</h2><div id="dcMarca"></div></div>
     </div>
-    <div class="grid two">
+    <div class="grid two dv-some">
       <div class="card"><h2>Maiores despesas</h2><div id="tTop"></div></div>
       <div class="card"><h2>Categorias com mais gastos</h2><div id="tCats"></div></div>
     </div>
@@ -1597,6 +1601,10 @@ function renderTabela(lista,tot){
   `<tr><td colspan="5"><b>Total</b></td><td class="r"><b>${R(tot)}</b></td><td colspan="2"></td></tr>`;
 }
 function renderDash(lista,tot){
+  /* período sem nenhuma despesa: um aviso só, no lugar de vários quadros vazios */
+  {const vz=!lista.length,sec=$('tab-dash');sec.classList.toggle('dash-vazio',vz);
+   $('dashVazio').innerHTML=vz?`<h2 style="margin:0 0 6px">Nenhuma despesa lançada neste período</h2><p class="muted" style="margin:0 0 12px">Os gráficos de categoria, forma de pagamento, mês, compras e maiores despesas aparecem assim que houver despesas lançadas no período escolhido.</p>
+     <div class="row"><button class="btn sm" onclick="irAba('lanc')">Lançar despesa</button>${$('fPeriodo').value!=='mesant'?`<button class="btn sm sec" onclick="$('fPeriodo').value='mesant';$('fPeriodo').dispatchEvent(new Event('change'))">Ver o mês passado</button>`:''}</div>`:''}
   if(!$('relMes').value)$('relMes').value=mesAtual();
   const n=lista.length,maior=lista.reduce((a,x)=>!a||x.valor>a.valor?x:a,null);
   const meses=Object.keys(agrupar(lista,'mes')).length;
@@ -1614,10 +1622,11 @@ function renderDash(lista,tot){
     const g=agrupar(todas,'categoria'),cats=Object.entries(g).sort((a,b)=>b[1].v-a[1].v);
     $('resBox').innerHTML=`<div class="grid kpis">
       <div class="kpi"><div class="l">Faturamento</div><div class="v">${R(fat)}</div><div class="s">${comFat.map(fmtMes).join(', ')}</div></div>
-      <div class="kpi"><div class="l">Despesas totais</div><div class="v">${R(r.tot)}</div><div class="s">${fmtP(r.pDesp)} do faturamento</div></div>
-      <div class="kpi"><div class="l">CMV (alimentos + bebidas)</div><div class="v">${fmtP(r.pCmv)}</div><div class="s">${R(r.cmv)}</div></div>
-      <div class="kpi ${r.res>=0?'res':'neg'}"><div class="l">Resultado estimado</div><div class="v">${R(r.res)}</div><div class="s">margem de ${fmtP(r.margem)}</div></div></div>
-      <table style="margin-top:14px"><tr><th>Categoria</th><th class="r">Gasto</th><th class="r">% do faturamento</th></tr>${cats.map(([k,o])=>`<tr><td>${esc(k)}</td><td class="r">${R(o.v)}</td><td class="r"><b>${fmtP(o.v/fat)}</b></td></tr>`).join('')}</table>
+      <div class="kpi"><div class="l">Despesas totais</div><div class="v">${R(r.tot)}</div><div class="s">${r.tot>0?fmtP(r.pDesp)+' do faturamento':'nenhuma despesa lançada'}</div></div>
+      <div class="kpi"><div class="l">CMV (alimentos + bebidas)</div><div class="v">${r.tot>0?fmtP(r.pCmv):'—'}</div><div class="s">${r.tot>0?R(r.cmv):'falta lançar as despesas'}</div></div>
+      ${r.tot>0?`<div class="kpi ${r.res>=0?'res':'neg'}"><div class="l">Resultado estimado</div><div class="v">${R(r.res)}</div><div class="s">margem de ${fmtP(r.margem)}</div></div>`
+        :`<div class="kpi"><div class="l">Resultado estimado</div><div class="v">—</div><div class="s">falta lançar as despesas</div></div>`}</div>
+      ${cats.length?`<table style="margin-top:14px"><tr><th>Categoria</th><th class="r">Gasto</th><th class="r">% do faturamento</th></tr>${cats.map(([k,o])=>`<tr><td>${esc(k)}</td><td class="r">${R(o.v)}</td><td class="r"><b>${fmtP(o.v/fat)}</b></td></tr>`).join('')}</table>`:''}
       ${(()=>{const w=somaC(db.desperdicio.filter(x=>comFat.includes(x.data.slice(0,7))));return w?`<p style="margin:12px 0 0">Desperdício nesses meses: <b>${R(w)}</b> (${fmtP(w/fat)} do faturamento · ${r.cmv?fmtP(w/r.cmv):'—'} das compras de alimentos e bebidas)</p>`:''})()}
       ${semFat.length?`<p class="muted">Sem faturamento informado para ${semFat.map(fmtMes).join(', ')}: esses meses ficaram de fora deste quadro.</p>`:''}`;
   }
