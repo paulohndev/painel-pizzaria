@@ -13,7 +13,7 @@ function Parar-Vigia {
     Stop-ScheduledTask -TaskName $nome -ErrorAction SilentlyContinue
     # o vigia pode ter se reiniciado sozinho depois de uma atualização (aí ele não é mais "da tarefa")
     $procs = Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
-        Where-Object { $_.Name -like "python*" -and $_.CommandLine -like "*vigia.py*" }
+        Where-Object { $_.Name -like "python*" -and ($_.CommandLine -like "*vigia.py*" -or $_.CommandLine -like "*servico.py*") }
     foreach ($p in $procs) { try { Stop-Process -Id $p.ProcessId -Force -ErrorAction Stop } catch {} }
     Start-Sleep -Seconds 2
 }
@@ -74,7 +74,8 @@ Write-Host ""
 Write-Host "Pronto! O sistema está ligado e agora cuida de si mesmo:"
 Write-Host " - liga sozinho quando você entra no Windows;"
 Write-Host " - se cair, volta sozinho em poucos minutos;"
-Write-Host " - quando tiver versão nova, se atualiza e se reinicia sozinho."
+Write-Host " - quando tiver versão nova (confere a cada 2 minutos), se atualiza e se religa sozinho;"
+Write-Host " - se uma versão nova der problema, volta sozinho para a anterior."
 Write-Host ""
 Write-Host "Abra em: http://127.0.0.1:8766  (atalho 'Mariá Gestão' na Área de Trabalho)"
 Write-Host "Python usado: $pyw"

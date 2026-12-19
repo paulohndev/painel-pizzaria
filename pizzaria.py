@@ -14,7 +14,7 @@ Uso:
 Só usa bibliotecas que já vêm com o Python 3.8+.
 """
 import argparse
-import configparser
+import functools
 import json
 import os
 import re
@@ -29,6 +29,7 @@ import webbrowser
 from datetime import datetime, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import comum  # noqa: E402
 from recomendacoes import recomendar, limpar, sabor_do_nome, classificar_opcao  # noqa: E402
 
 PASTA = os.path.dirname(os.path.abspath(__file__))
@@ -63,7 +64,13 @@ def parse_dt(texto):
     """'2026-06-01T14:25:04.413-03:00' -> datetime ingênuo no horário local da loja."""
     if not texto:
         return None
-    m = re.match(r"(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}:\d{2})", texto)
+    t = str(texto)
+    try:  # caminho rápido (é chamado dezenas de milhares de vezes a cada recálculo)
+        if len(t) >= 19 and t[4] == "-" and t[7] == "-" and t[10] in "T " and t[13] == ":" and t[16] == ":":
+            return datetime(int(t[0:4]), int(t[5:7]), int(t[8:10]), int(t[11:13]), int(t[14:16]), int(t[17:19]))
+    except ValueError:
+        pass
+    m = re.match(r"(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}:\d{2})", t)
     if not m:
         return None
     return datetime.strptime(m.group(1) + " " + m.group(2), "%Y-%m-%d %H:%M:%S")
@@ -157,19 +164,20 @@ repositorio = paulohndev/painel-pizzaria
 
 def carregar_config():
     caminho = os.path.join(PASTA, "config.ini")
-    if not os.path.exists(caminho):
+    if not os.path.exists(caminho) and not os.path.exists(comum.CAMINHO_BOM):
         with open(caminho, "w", encoding="utf-8") as f:
             f.write(CONFIG_PADRAO)
-    cp = configparser.ConfigParser(interpolation=None)
-    cp.read_string(CONFIG_PADRAO)
-    cp.read(caminho, encoding="utf-8")
+    cp = comum.ler_config(CONFIG_PADRAO)
     turnos = []
     for chave, rotulo in (("almoco", "Almoço"), ("tarde", "Tarde"), ("noite", "Noite")):
         val = cp.get("turnos", chave, fallback="").strip()
         if not val:
             continue
-        ini, fim = val.split("-")
-        turnos.append({"id": chave, "nome": rotulo, "ini": hora_para_min(ini), "fim": hora_para_min(fim), "texto": val})
+        try:
+            ini, fim = val.split("-")
+            turnos.append({"id": chave, "nome": rotulo, "ini": hora_para_min(ini), "fim": hora_para_min(fim), "texto": val})
+        except ValueError:
+            log("Aviso: horário do turno '%s' no config.ini está num formato que não entendi (%s); turno ignorado." % (chave, val))
     return {
         "chave": cp.get("api", "chave", fallback="").strip(),
         "meses": max(1, min(36, cp.getint("historico", "meses", fallback=15))),
@@ -303,6 +311,13 @@ CREATE TABLE IF NOT EXISTS avaliacoes (
 def abrir_banco(nome):
     os.makedirs(PASTA_DADOS, exist_ok=True)
     db = sqlite3.connect(os.path.join(PASTA_DADOS, nome), timeout=60)
+    # WAL: quem lê não trava quem grava (o vigia, o servidor e o despachante usam o banco ao mesmo tempo)
+    try:
+        db.execute("PRAGMA journal_mode=WAL")
+        db.execute("PRAGMA busy_timeout=60000")
+        db.execute("PRAGMA synchronous=NORMAL")
+    except sqlite3.Error:
+        pass
     db.executescript(ESQUEMA)
     return db
 
@@ -860,6 +875,7 @@ eduarda yasmin ester esther rebeca sara sarah luciana patricia adriana juliana s
 _TIPOS_RUA = {"r", "rua", "av", "avenida", "tv", "travessa", "trav", "estrada", "est", "rod", "rodovia", "al", "alameda", "pc", "praca", "largo", "lg"}
 
 
+@functools.lru_cache(maxsize=20000)
 def _sem_acento(t):
     return "".join(ch for ch in unicodedata.normalize("NFD", t or "") if unicodedata.category(ch) != "Mn").lower()
 

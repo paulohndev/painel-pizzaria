@@ -45,8 +45,12 @@ def main():
     if "--sem-atualizar" not in args:
         repo = ""
         try:
-            cp = configparser.ConfigParser(interpolation=None)
-            cp.read(os.path.join(PASTA, "config.ini"), encoding="utf-8")
+            try:
+                import comum  # leitura à prova de config.ini estragado
+                cp = comum.ler_config()
+            except ImportError:
+                cp = configparser.ConfigParser(interpolation=None)
+                cp.read(os.path.join(PASTA, "config.ini"), encoding="utf-8")
             if cp.get("atualizacao", "ativo", fallback="sim").strip().lower() in ("nao", "não", "no", "0"):
                 repo = None
             else:
@@ -56,7 +60,8 @@ def main():
         if repo is not None:
             try:
                 import atualizador
-                atualizador.verificar(repo, log)
+                if atualizador.verificar(repo, log, forcar=True):
+                    atualizador.confirmar()  # atualização manual: quem confere se ligou é a própria pessoa
             except Exception as e:
                 log("(verificação de atualização falhou: %s)" % e)
 

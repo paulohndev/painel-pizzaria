@@ -411,6 +411,30 @@ FOLHA SEPARADA: CLT x DIARISTAS E MOTOBOYS (v2.24.0)
   em todo mês (dá para mudar só naquele mês).
 - Os meses que já estavam pagos guardaram o valor que foi pago no dia 5, nada mudou neles.
 
+SISTEMA QUE CUIDA DE SI MESMO (v2.26.0)
+- Não precisa mais reiniciar o vigia. Agora o vigia é só um "zelador": ele liga o sistema
+  (servico.py) e, se o sistema cair, liga de novo sozinho em poucos segundos.
+- Atualizações chegam em 1 a 3 minutos depois de publicadas (antes: até 30 min). O sistema se
+  religa sozinho em ~3 segundos e a página aberta avisa ("Mariá atualizado para a versão…")
+  e recarrega sozinha quando você parar de mexer (ou na hora, pelo botão).
+- Se uma versão nova não conseguir ligar, o sistema volta sozinho para a anterior em
+  segundos e não instala de novo aquela versão (espera a próxima).
+- Nova tela Ajustes > "Sistema e atualizações": versão instalada, desde quando está ligado,
+  botões "Procurar atualização agora" e "Religar o sistema", e o uso da Zoe nos últimos
+  31 dias (chamadas e tokens por dia e por tipo de uso).
+- config.ini protegido: a cada leitura sem problema, uma cópia boa fica em dados\config.ini.bom.
+  Se o config.ini estragar (como em 07/12), o sistema continua funcionando com essa cópia e
+  avisa na tela e com uma notificação. Para consertar, copie o config.ini.bom de volta.
+- Mais rápido e leve: o painel é remontado em ~4 s em vez de 6 a 8 s; o painel e o Gestão
+  vão comprimidos para o navegador (o painel caiu de ~9 MB para ~1,5 MB); o painel.html
+  da pasta (o do "Ver painel sem baixar") é regravado de hora em hora.
+- Banco mais seguro: não aparece mais "database is locked" quando várias partes do sistema
+  usam o banco ao mesmo tempo.
+- A Zoe ficou mais barata no chat: as instruções e a conversa já enviada são reaproveitadas
+  (cache) nas voltas seguintes.
+- O favorito de um cliente que pede dois sabores na mesma quantidade não troca mais a cada
+  recálculo (empate decidido sempre do mesmo jeito).
+
 VIGIA E ALERTAS EM TEMPO REAL
 -----------------------------
 Dê dois cliques UMA VEZ em "Ligar vigia e alertas (Windows).bat".

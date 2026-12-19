@@ -1199,7 +1199,7 @@ def ler_holerite(ia, arquivos):
     if not blocos:
         raise ErroIA("Envie o holerite em PDF ou foto (JPG/PNG).")
     blocos.append({"type": "text", "text": "Leia os holerites acima e responda só com o JSON pedido."})
-    txt, _ = ia.conversar(SIS_HOLERITE, [{"role": "user", "content": blocos}], max_tokens=8000, forte=True, voltas=0)
+    txt, _ = ia.conversar(SIS_HOLERITE, [{"role": "user", "content": blocos}], max_tokens=8000, forte=True, voltas=0, cache=False)
     t = txt.strip()
     if t.startswith("```"):
         t = t.split("\n", 1)[1] if "\n" in t else t

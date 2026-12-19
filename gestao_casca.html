@@ -284,9 +284,13 @@ const FONTES=document.getElementById('fontes').textContent;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
+/* Sistema e atualizações: versão, religar, procurar atualização, uso da Zoe (página servida pelo próprio sistema) */
+APPS.sistema={nome:'Sistema e atualizações',abas:[['sistema','Sistema']],src:'/sistema'};
+ICONES.sistema='<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>';
+
 /* ================= Anotações e metas (módulo da casca) ================= */
 APPS.notas={nome:'Anotações e metas',abas:[['metas','Metas'],['notas','Anotações']],html:null};
-ORDEM.push('notas');
+ORDEM.push('notas');ORDEM.push('sistema');
 ICONES.notas='<path d="M5 3h11l3 3v15H5z"/><path d="M9 9h6M9 13h6M9 17h3"/><path d="m14 3v4h4"/>';
 const NK='maria_notas_v1';
 let NT={notas:[],metas:[],rascunho:null,_salvoEm:0};
@@ -518,7 +522,7 @@ const NOVO=[
   {id:'despesas',nome:'Despesas',sep:1,itens:[['Lançar','despesas','lanc'],['Lançamentos','despesas','lista'],['Contas a pagar','despesas','contas'],['Desperdício','despesas','desp']]},
   {id:'cardapio',nome:'Cardápio',itens:[['Mais vendidos','vendas','produtos'],['Margens','fichas','painel'],['Precificação','fichas','preco'],['Preço por canal','fichas','canais'],['Fichas técnicas','fichas','fichas'],['Insumos','fichas','insumos'],['Compras e preços','despesas','itens'],['Combos e promoções','fichas','combos'],['Simulação','fichas','sim']]},
   {id:'equipe',nome:'Equipe',itens:[['Folha do mês','equipe','folha'],['Equipe','equipe','equipe'],['13º salário','equipe','dec'],['Férias','equipe','fer'],['Histórico','equipe','hist']]},
-  {id:'ajustes',nome:'Ajustes',sep:1,itens:[['Orçamento e categorias','despesas','conf'],['Premissas do cardápio','fichas','prem'],['Cálculo da folha','equipe','conf']]}
+  {id:'ajustes',nome:'Ajustes',sep:1,itens:[['Orçamento e categorias','despesas','conf'],['Premissas do cardápio','fichas','prem'],['Cálculo da folha','equipe','conf'],['Sistema e atualizações','sistema','sistema']]}
 ].map(g=>(g.itens=g.itens.filter(i=>APPS[i[1]]),g)).filter(g=>g.itens.length);
 const abaDe=k=>est.abas[k]||(APPS[k]&&APPS[k].abas[0][0]);
 function grupoAtual(){const t=abaDe(est.app);let g=NOVO.find(g=>g.itens.some(i=>i[1]===est.app&&i[2]===t));
@@ -668,6 +672,41 @@ window.mariaFimSobre=function(){const f=frames.vendas;if(f)f.classList.remove('s
 window.mariaIr=function(pg){const f=frames.vendas;if(f){f.classList.remove('sobre');try{f.contentWindow.SOBRE&&f.contentWindow.modoSobre(false)}catch(e){}}
   if(IR_G[pg])abrir(IR_G[pg]);else abrir('vendas',pg)};
 document.getElementById('iaFab').onclick=()=>mariaIA();
+
+/* ---------- versão nova e sistema fora do ar: aviso e recarga sozinha ----------
+   O sistema procura versão nova a cada 2 min e se religa em segundos. Aqui a página percebe:
+   - sistema religando: mostra "Religando…" e some quando ele volta;
+   - versão nova: avisa e recarrega sozinha quando ninguém estiver mexendo (ou na hora, pelo botão). */
+(function(){
+  const bar=document.createElement('div');bar.id='sisBar';
+  bar.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:9999;display:none;align-items:center;gap:12px;'+
+    'background:#2a1212;color:#fff;padding:10px 16px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.25);font:14px/1.4 "Segoe UI",system-ui,Arial,sans-serif;max-width:calc(100vw - 24px)';
+  document.body.appendChild(bar);
+  let programa=null,falhas=0,pendente=false,ultMexida=Date.now(),avisoVisto='';
+  ['mousemove','keydown','pointerdown','touchstart','wheel'].forEach(ev=>window.addEventListener(ev,()=>{ultMexida=Date.now()},{passive:true,capture:true}));
+  function mostrar(html,cor){bar.innerHTML=html;bar.style.background=cor||'#2a1212';bar.style.display='flex'}
+  function esconder(){bar.style.display='none'}
+  window.mariaRecarregar=()=>location.reload();
+  function digitando(){for(const k in frames){try{const a=frames[k].contentDocument&&frames[k].contentDocument.activeElement;
+    if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return true}catch(e){}}const a=document.activeElement;return !!a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)}
+  function talvezRecarregar(){if(pendente&&Date.now()-ultMexida>45000&&!digitando())location.reload()}
+  function checar(){
+    fetch('/api/estado',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(e=>{
+      if(falhas>=2&&!pendente)esconder();
+      falhas=0;
+      if(programa===null)programa=e.programa;
+      else if(e.programa&&e.programa!==programa&&!pendente){pendente=true;
+        mostrar('✓ Mariá atualizado para a versão '+esc(e.programa)+'. A página recarrega sozinha quando você parar de mexer. '+
+          '<button style="border:0;border-radius:8px;padding:6px 12px;background:#ffa100;color:#2a1212;font-weight:700;cursor:pointer">Recarregar agora</button>','#1f6b35');
+        bar.querySelector('button').onclick=()=>location.reload()}
+      if(e.aviso&&e.aviso!==avisoVisto){avisoVisto=e.aviso;
+        mostrar('⚠ '+esc(e.aviso)+' <button style="border:0;border-radius:8px;padding:6px 12px;background:#fff;color:#2a1212;cursor:pointer">Ok</button>','#b3261e');
+        bar.querySelector('button').onclick=esconder}
+      talvezRecarregar();
+    }).catch(()=>{falhas++;if(falhas===2&&!pendente)mostrar('Religando o sistema… a página volta sozinha em instantes.','#8a5a00')});
+  }
+  setTimeout(checar,4000);setInterval(checar,15000);
+})();
 setInterval(()=>document.body.classList.toggle('app-vendas',est.app==='vendas'),300);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&frames.vendas&&frames.vendas.classList.contains('sobre')){try{const w=frames.vendas.contentWindow;w.fecharChat&&w.fecharChat()}catch(x){}}});
 })();

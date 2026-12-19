@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mariá · Sistema e atualizações</title>
+<style>
+:root{--red:#6e0000;--red2:#a3110f;--yel:#ffa100;--bg:#faf6f0;--card:#fff;--ink:#2a1212;--mut:#6e5a50;--line:#eadfd2;--ok:#1f6b35;--bad:#b3261e;--warn:#8a5a00}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,-apple-system,Arial,sans-serif}
+main{max-width:980px;margin:0 auto;padding:22px 18px 60px}
+h1{font-size:22px;margin:0 0 4px;color:var(--red)}
+.sub{color:var(--mut);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:18px}
+.card h2{font-size:16px;margin:0 0 12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.kpi b{display:block;font-size:19px;margin-top:2px}
+.kpi span{color:var(--mut);font-size:13px}
+.st{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600}
+.st.ok{background:#e3f1e6;color:var(--ok)}.st.bad{background:#fde3e1;color:var(--bad)}.st.warn{background:#fff1d6;color:var(--warn)}
+.btn{font:inherit;border:0;border-radius:8px;padding:9px 15px;cursor:pointer;background:var(--red);color:#fff;font-weight:600}
+.btn:hover{filter:brightness(1.15)}.btn.sec{background:#efe4d6;color:var(--ink)}.btn[disabled]{opacity:.6;cursor:wait}
+.acoes{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.aviso{border-left:4px solid var(--bad);background:#fde3e1;padding:10px 14px;border-radius:8px;margin-bottom:14px}
+.msg{margin-top:10px;color:var(--mut)}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.barras{display:flex;align-items:flex-end;gap:4px;height:90px;margin-top:8px}
+.barras div{flex:1;background:var(--yel);border-radius:4px 4px 0 0;min-height:2px;position:relative}
+.barras div:hover::after{content:attr(data-t);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;
+  font-size:12px;padding:3px 7px;border-radius:6px;white-space:nowrap;margin-bottom:4px}
+.dias{display:flex;justify-content:space-between;color:var(--mut);font-size:12px;margin-top:4px}
+.nota{color:var(--mut);font-size:13px;margin-top:10px}
+@media (max-width:700px){
+  main{padding:14px 12px 50px}
+  table thead{display:none}
+  table,tbody,tr,td{display:block;width:100%}
+  tr{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px;background:var(--card)}
+  td{border:0;padding:3px 0;display:flex;justify-content:space-between;gap:10px}
+  td::before{content:attr(data-l);color:var(--mut);font-size:13px}
+  td.n{text-align:right}
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>Sistema e atualizações</h1>
+  <p class="sub">Como o sistema está agora, a versão instalada e quanto a Zoe tem usado.</p>
+  <div id="aviso"></div>
+  <section class="card">
+    <h2>Sistema <span id="stSis" class="st warn">verificando…</span></h2>
+    <div class="kpis" id="kpis"></div>
+    <div class="acoes">
+      <button class="btn" id="btAtu">Procurar atualização agora</button>
+      <button class="btn sec" id="btRel">Religar o sistema</button>
+    </div>
+    <div class="msg" id="msg"></div>
+    <p class="nota">O sistema procura versão nova sozinho a cada 2 minutos e se religa em poucos segundos quando atualiza.
+      Se ele cair, o vigia liga de novo sozinho. Se uma versão nova der problema, ele volta sozinho para a anterior.</p>
+  </section>
+  <section class="card">
+    <h2>Uso da Zoe (últimos 31 dias)</h2>
+    <div class="kpis" id="iaKpis"></div>
+    <div id="iaDias"></div>
+    <table id="iaTab"><thead><tr><th>Uso</th><th class="n">Chamadas</th><th class="n">Tokens enviados</th><th class="n">Tokens recebidos</th><th class="n">Reaproveitados (cache)</th></tr></thead><tbody></tbody></table>
+    <p class="nota" id="iaNota"></p>
+  </section>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmtN=n=>Math.round(n||0).toLocaleString('pt-BR');
+const fmtK=n=>n>=1e6?(n/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mi':n>=1e3?(n/1e3).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mil':fmtN(n);
+const kpi=(t,v)=>`<div class="kpi"><span>${esc(t)}</span><b>${esc(v)}</b></div>`;
+const post=(u,d)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-Painel':'1'},body:JSON.stringify(d||{})}).then(r=>r.json());
+
+function render(s){
+  $('stSis').className='st '+(s.aviso_config?'bad':'ok');
+  $('stSis').textContent=s.aviso_config?'funcionando, com aviso':'funcionando';
+  $('aviso').innerHTML=s.aviso_config?`<div class="aviso"><b>Atenção:</b> ${esc(s.aviso_config)}</div>`:'';
+  const uv=s.ultima_verificacao||{};
+  $('kpis').innerHTML=kpi('Versão instalada',s.versao)+kpi('Ligado desde',s.ligado_em)+kpi('Painel atualizado em',(p=>p.length>=16?p.slice(8,10)+'/'+p.slice(5,7)+' '+p.slice(11,16):'—')(s.painel_gerado_em||''))
+    +kpi('Última procura por versão nova',uv.em?uv.em+' · '+uv.resultado:'ainda não procurou')
+    +(s.com_vigia?'':kpi('Modo','sem o vigia (teste)'));
+  const u=s.ia_uso||{},t=u.total||{};
+  if(!s.ia||!s.ia.ativa){$('iaKpis').innerHTML=kpi('Zoe','desligada (seção [ia] do config.ini)');$('iaTab').style.display='none';return}
+  $('iaKpis').innerHTML=kpi('Chamadas',fmtN(t.chamadas))+kpi('Tokens enviados',fmtK((t.entrada||0)+(t.cache_lido||0)+(t.cache_criado||0)))
+    +kpi('Tokens recebidos',fmtK(t.saida))+kpi('Reaproveitados (mais baratos)',fmtK(t.cache_lido));
+  const dias=[];for(let i=13;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);dias.push(d.toISOString().slice(0,10))}
+  const pd=u.por_dia||{},tot=d=>{const x=pd[d]||{};return (x.entrada||0)+(x.saida||0)+(x.cache_lido||0)+(x.cache_criado||0)};
+  const mx=Math.max(1,...dias.map(tot));
+  $('iaDias').innerHTML=`<div class="barras">${dias.map(d=>`<div style="height:${Math.max(2,tot(d)/mx*100)}%" data-t="${d.slice(8)}/${d.slice(5,7)}: ${fmtK(tot(d))} tokens, ${fmtN((pd[d]||{}).chamadas)} chamada(s)"></div>`).join('')}</div>
+    <div class="dias"><span>${dias[0].slice(8)}/${dias[0].slice(5,7)}</span><span>hoje</span></div>`;
+  const linhas=(u.por_uso||[]);
+  $('iaTab').querySelector('tbody').innerHTML=linhas.length?linhas.map(x=>`<tr><td data-l="Uso">${esc(x.nome)}</td><td class="n" data-l="Chamadas">${fmtN(x.chamadas)}</td>
+    <td class="n" data-l="Tokens enviados">${fmtK(x.entrada+x.cache_lido+x.cache_criado)}</td><td class="n" data-l="Tokens recebidos">${fmtK(x.saida)}</td>
+    <td class="n" data-l="Reaproveitados">${fmtK(x.cache_lido)}</td></tr>`).join(''):'<tr><td>Nenhum uso registrado ainda (o registro começou na versão 2.26.0).</td></tr>';
+  $('iaNota').textContent='Modelos usados: '+((u.modelos||[]).join(', ')||'—')+'. O valor em reais depende do modelo: confira o saldo na conta da IA. Os tokens reaproveitados custam uma fração do preço normal.';
+}
+function carregar(){return fetch('/api/sistema',{cache:'no-store'}).then(r=>r.json()).then(render).catch(()=>{$('stSis').className='st bad';$('stSis').textContent='fora do ar'})}
+function esperarVoltar(txt){$('msg').textContent=txt;let n=0;
+  const t=setInterval(()=>{n++;fetch('/api/sistema',{cache:'no-store'}).then(r=>r.json()).then(s=>{if(n>2){clearInterval(t);$('msg').textContent='Pronto: sistema de volta (versão '+s.versao+').';render(s);
+    try{if(window.top!==window&&window.top.mariaRecarregar)window.top.mariaRecarregar()}catch(e){}}}).catch(()=>{});if(n>60){clearInterval(t);$('msg').textContent='Está demorando. Se não voltar em 1 minuto, use o atalho "Reiniciar vigia".'}},2000)}
+$('btAtu').onclick=()=>{const b=$('btAtu');b.disabled=true;$('msg').textContent='Procurando no GitHub…';
+  post('/api/sistema/atualizar').then(r=>{b.disabled=false;
+    if(r.atualizou)esperarVoltar('Versão nova instalada. Religando (leva uns segundos)…');
+    else{$('msg').textContent=r.erro||('Nada novo: '+(r.texto||'já está na versão mais nova')+'.');carregar()}}).catch(()=>{b.disabled=false;$('msg').textContent='Não consegui falar com o sistema.'})};
+$('btRel').onclick=()=>{if(!confirm('Religar o sistema agora? Leva uns segundos e nada se perde.'))return;
+  post('/api/sistema/reiniciar').then(()=>esperarVoltar('Religando…')).catch(()=>esperarVoltar('Religando…'))};
+carregar();setInterval(carregar,30000);
+</script>
+</body>
+</html>

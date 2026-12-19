@@ -4,8 +4,20 @@ Só usa a biblioteca padrão do Python. Nunca manda telefone nem endereço de cl
 """
 import json
 import os
+import threading
 import urllib.error
 import urllib.request
+
+# Para o registro de gasto: quem está chamando a IA agora (chat, mensagem, dica, holerite...). Por thread.
+ROTULO = threading.local()
+
+
+def rotular(nome):
+    ROTULO.nome = nome
+
+
+def rotulo_atual():
+    return getattr(ROTULO, "nome", "") or "outros"
 
 URL_CLAUDE = os.environ.get("PIZZARIA_IA_URL_CLAUDE", "https://api.anthropic.com/v1/messages")
 URL_OPENAI = os.environ.get("PIZZARIA_IA_URL_OPENAI", "https://api.openai.com/v1/chat/completions")
@@ -44,6 +56,22 @@ class IA:
         rapido, forte = MODELOS.get(self.provedor, ("", ""))
         self.modelo = (ia.get("modelo") or "").strip() or rapido
         self.modelo_forte = (ia.get("modelo_forte") or "").strip() or forte
+        self.ao_usar = None  # função(rotulo, modelo, entrada, saida, cache_lido, cache_criado) para registrar o gasto
+
+    def _registrar(self, modelo, r):
+        u = (r or {}).get("usage") or {}
+        if not self.ao_usar or not u:
+            return
+        try:
+            if self.provedor == "claude":
+                ent, sai = u.get("input_tokens") or 0, u.get("output_tokens") or 0
+                lido, criado = u.get("cache_read_input_tokens") or 0, u.get("cache_creation_input_tokens") or 0
+            else:
+                lido = ((u.get("prompt_tokens_details") or {}).get("cached_tokens")) or 0
+                ent, sai, criado = (u.get("prompt_tokens") or 0) - lido, u.get("completion_tokens") or 0, 0
+            self.ao_usar(rotulo_atual(), r.get("model") or modelo, ent, sai, lido, criado)
+        except Exception:
+            pass  # o registro nunca atrapalha a resposta
 
     @property
     def ativa(self):
@@ -79,9 +107,10 @@ class IA:
         return r
 
     # ------------------------------------------------------------ conversa com ferramentas
-    def conversar(self, sistema, mensagens, ferramentas=None, executar=None, max_tokens=1200, forte=False, voltas=8):
+    def conversar(self, sistema, mensagens, ferramentas=None, executar=None, max_tokens=1200, forte=False, voltas=8, cache=True):
         """mensagens: [{"role": "user"|"assistant", "content": "texto"}]. ferramentas: [{"name","description","parameters"}].
-        executar(nome, argumentos) -> texto. Devolve (resposta, lista de consultas feitas)."""
+        executar(nome, argumentos) -> texto. Devolve (resposta, lista de consultas feitas).
+        cache=False para pedidos que não se repetem (ex.: um holerite em PDF): guardar em cache custaria mais."""
         if not self.ativa:
             raise ErroIA("IA não configurada.")
         modelo = self.modelo_forte if forte else self.modelo
@@ -93,7 +122,10 @@ class IA:
             for _ in range(voltas + 2):
                 pensa = modelo in self.pensa
                 # se o modelo "pensa" antes de responder, precisa de mais espaço, senão gasta tudo pensando
-                corpo = {"model": modelo, "max_tokens": max(limite, 12000) if pensa else limite, "system": sistema, "messages": msgs}
+                corpo = {"model": modelo, "max_tokens": max(limite, 12000) if pensa else limite, "system": sistema, "messages": msgs,
+                         # cache automático: nas voltas seguintes (e nas perguntas seguintes, por 5 min) as instruções,
+                         # as ferramentas e a conversa já enviada saem bem mais baratas
+                         **({"cache_control": {"type": "ephemeral"}} if cache else {})}
                 if tools:
                     corpo["tools"] = tools
                 if not pensa:
@@ -105,6 +137,7 @@ class IA:
                         self.pensa.add(modelo)
                         continue
                     raise
+                self._registrar(modelo, r)
                 blocos = r.get("content") or []
                 usos = [b for b in blocos if b.get("type") == "tool_use"]
                 if not usos and r.get("stop_reason") == "max_tokens" and not any(b.get("type") == "text" and b.get("text", "").strip() for b in blocos) \
@@ -144,6 +177,7 @@ class IA:
                     self.desligar_raciocinio = False
                     continue
                 raise
+            self._registrar(modelo, r)
             ch0 = (r.get("choices") or [{}])[0]
             msg = ch0.get("message") or {}
             chamadas = msg.get("tool_calls") or []

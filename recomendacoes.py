@@ -13,15 +13,21 @@ partir dos pedidos concluídos do canal próprio:
   complemento   leva sempre A mas nunca B, e quem leva A costuma levar B
   sabor_novo    pede sempre o mesmo sabor -> sabor que clientes parecidos amam
 """
+import functools
 import re
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta
 from statistics import median
 
-DIAS_SEMANA = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]
+from comum import DIAS as DIAS_SEMANA
+
 PRIORIDADE = ["aniversario", "segundo", "reativar", "lembrete", "conhecer_noite", "conhecer_almoco", "complemento", "sabor_novo"]
 
+# Os mesmos poucos nomes de itens aparecem em dezenas de milhares de pedidos: guarda o resultado de cada um.
+_cache = functools.lru_cache(maxsize=20000)
 
+
+@_cache
 def limpar(nome):
     """'01 Pizza Grande (35cm)!!!' -> 'Pizza Grande'; '1/2 Bacon' -> 'Bacon'."""
     n = re.sub(r"\(.*?\)", "", nome or "")
@@ -36,12 +42,14 @@ def eh_pizza(item):
     return "pizza" in i or "sabor" in i
 
 
+@_cache
 def sabor_do_nome(item):
     """'Pizza Grande de Frango com Catupiry (35cm)' -> 'Frango com Catupiry'"""
     m = re.match(r"\s*pizza\s+(?:\S+\s+){0,2}de\s+(.+)", limpar(item), re.I)
     return limpar(m.group(1)) if m else ""
 
 
+@_cache
 def classificar_opcao(item, grupo, nome):
     """'sabor' (só em pizza), 'extra' (borda/adicional de pizza) ou None (ex.: guarnição do almoço)."""
     g, n = (grupo or "").lower(), (nome or "").lower()
@@ -64,8 +72,13 @@ def eh_grupo_sabor(grupo, nome=""):
     return "sabor" in g or ("pizza" in g and "borda" not in g)
 
 
+def _ordenado(counter):
+    """Do mais comum para o menos comum; no empate, ordem alfabética (antes, o empate mudava a cada recálculo)."""
+    return [k for k, _ in sorted(counter.items(), key=lambda kv: (-kv[1], str(kv[0])))]
+
+
 def _top(counter, n=1):
-    return [k for k, _ in counter.most_common(n)]
+    return _ordenado(counter)[:n]
 
 
 def recomendar(compras, clientes, turnos_nomes, cfg, ref=None):
@@ -137,8 +150,8 @@ def recomendar(compras, clientes, turnos_nomes, cfg, ref=None):
             pares_top.append({"a": a.lstrip("+"), "b": b.lstrip("+"), "juntos": nab,
                                   "conf": round(conf, 3), "lift": round(lift, 2)})
     for a in regras:
-        regras[a].sort(key=lambda x: -x[1])
-    pares_top.sort(key=lambda p: -p["conf"] * min(1, p["juntos"] / 50))
+        regras[a].sort(key=lambda x: (-x[1], x[0]))
+    pares_top.sort(key=lambda p: (-p["conf"] * min(1, p["juntos"] / 50), p["a"], p["b"]))
 
     # por cliente
     por_cli = defaultdict(list)
@@ -158,7 +171,7 @@ def recomendar(compras, clientes, turnos_nomes, cfg, ref=None):
 
     def sabor_parecido(fav, provados):
         melhor, score = None, 0
-        for g in sab_cli:
+        for g in sorted(sab_cli):
             if g in provados or sab_cli[fav] < 10 or sab_cli[g] < 10:
                 continue
             conf = sab_par[(fav, g)] / sab_cli[fav]
@@ -185,7 +198,7 @@ def recomendar(compras, clientes, turnos_nomes, cfg, ref=None):
     almoco_it, almoco_sab = mais_pedido_no_turno(idx_almoco, dois_turnos if len(dois_turnos) >= 20 else por_cli.keys())
 
     def principal(it_counter, sab_counter, t):
-        itens_turno = [i for i, _ in it_counter.most_common() if lado(i) == t and eh_principal(i)]
+        itens_turno = [i for i in _ordenado(it_counter) if lado(i) == t and eh_principal(i)]
         if t == idx_noite and sab_counter:
             return _top(sab_counter)[0], (itens_turno[0] if itens_turno else "")
         return (itens_turno[0] if itens_turno else (_top(it_counter) or [""])[0]), ""
