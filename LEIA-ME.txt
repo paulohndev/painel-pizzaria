@@ -498,6 +498,12 @@ CELULAR COM BARRA EMBAIXO (v2.33.0)
   com Hoje, Clientes, Mensagens, Números e Menu. "Menu" abre a barra completa por cima da página;
   escolher uma página ou tocar fora fecha. No computador nada muda.
 
+INSUMOS MAIS LIMPOS (v2.34.0)
+- Em Fichas › Insumos, só o preço pago (campo amarelo) fica aberto em cada linha. Nome,
+  embalagem, referência, unidade e "Excluir insumo" abrem no botão ✎ da linha.
+- Filtros rápidos: Todos, Com preço novo das compras, Sem vínculo com as compras e Não usados
+  em fichas. No celular, cada insumo vira um cartão.
+
 VIGIA E ALERTAS EM TEMPO REAL
 -----------------------------
 Dê dois cliques UMA VEZ em "Ligar vigia e alertas (Windows).bat".
