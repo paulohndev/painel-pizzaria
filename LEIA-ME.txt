@@ -504,6 +504,11 @@ INSUMOS MAIS LIMPOS (v2.34.0)
 - Filtros rápidos: Todos, Com preço novo das compras, Sem vínculo com as compras e Não usados
   em fichas. No celular, cada insumo vira um cartão.
 
+ITENS E LOCAIS: LISTA OU DETALHE (v2.35.0)
+- Em Despesas › Itens e locais, ao abrir um item, local ou marca, o detalhe aparece no lugar da
+  lista, com "Voltar para a lista" (volta para o mesmo ponto). Antes ele ficava embaixo de tudo.
+- A lista de itens mostra os 24 primeiros e "Mostrar todos". No celular, o detalhe cabe na tela.
+
 VIGIA E ALERTAS EM TEMPO REAL
 -----------------------------
 Dê dois cliques UMA VEZ em "Ligar vigia e alertas (Windows).bat".
