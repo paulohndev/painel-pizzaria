@@ -515,6 +515,15 @@ DASHBOARD DAS DESPESAS SEM QUADROS VAZIOS (v2.36.0)
 - O Resultado do período não mostra mais margem de 100% quando não há despesas: fica "falta
   lançar as despesas".
 
+FATURAMENTO EM MODO LEITURA (v2.37.0)
+- Em Despesas › Faturamento, com o faturamento automático ligado, os dias aparecem como texto
+  (vêm do Cardápio Web, com a etiqueta "Cardápio Web") e só até hoje. O ✎ de cada dia abre aquele
+  dia para corrigir; "Editar o mês todo" volta para a tabela de digitação (Enter desce de dia).
+- "Total por mês" mostra os 6 últimos meses e "Ver todos". No celular, cada dia vira um cartão.
+- Atualização automática: a consulta ao GitHub agora não gasta o limite de 60 por hora quando
+  não há nada novo (antes, com muitas consultas no mesmo dia, ele podia esgotar e a atualização
+  passava a sair a cada 15 minutos).
+
 VIGIA E ALERTAS EM TEMPO REAL
 -----------------------------
 Dê dois cliques UMA VEZ em "Ligar vigia e alertas (Windows).bat".
