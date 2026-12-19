@@ -442,6 +442,26 @@ a.cli:hover{color:var(--red2);border-bottom-color:var(--sun)}
 #tbEv td.msg{font-size:12.5px;color:var(--mut);max-width:420px;cursor:text}
 #tbEv td.msg textarea{width:100%;min-height:70px;font:inherit;font-size:13px;border:1px solid var(--sun);border-radius:10px;padding:6px 8px}
 #tbEv tr.off td{opacity:.55}
+.ev-desl>summary,.ev-regras>summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.ev-desl>summary::-webkit-details-marker,.ev-regras>summary::-webkit-details-marker{display:none}
+.ev-regras>summary h2{margin:0}
+.ev-como{margin-left:auto;font-size:12.5px;font-weight:600;color:#6e0000;text-decoration:underline;text-underline-offset:3px}
+details[open]>summary .ev-como{visibility:hidden}
+@media (max-width:700px){
+  #t-envios .tablebox{max-height:none!important;overflow:visible!important}
+  #tbEv,#tbEv tbody{display:block;width:100%}
+  #tbEv tr:has(th){display:none}
+  #tbEv tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 10px;padding:12px 0;border-bottom:1px solid var(--line2);align-items:center}
+  #tbEv td{display:block;border:0!important;padding:0!important;min-width:0}
+  #t-envios .ev-passos{grid-template-columns:minmax(0,1fr)}
+  #t-envios .ev-passo{min-width:0;flex-direction:column;gap:6px}
+  #t-envios .ev-num{width:24px;height:24px;font-size:12px}
+  #t-envios .ev-corpo{min-width:0;flex:1 1 0}
+  #tbEv tr{grid-template-columns:26px minmax(0,1fr) auto}
+  #tbEv td:nth-child(4),#tbEv td:nth-child(5),#tbEv td:nth-child(6){grid-column:2/-1;font-size:12.5px}
+  #tbEv td.msg{grid-column:1/-1;max-width:none}
+  #tbEv td[colspan]{grid-column:1/-1}
+}
 .ev-linha{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line2);font-size:13px}
 .ev-linha:last-child{border-bottom:0}
 .ev-linha .q{color:var(--mut);min-width:96px;font-variant-numeric:tabular-nums}
@@ -941,6 +961,9 @@ html.embutido #area,html.embutido body.fixo #area{margin-left:0}
         <div class="ev-passo"><div class="ev-num">1</div><div class="ev-corpo"><b>Quem vai receber</b>
           <div class="toolbar" style="margin-top:8px">
             <select id="evFonte"></select>
+            <button class="btn cli-maisf" id="evMaisF" aria-expanded="false">⚙ Mais filtros</button>
+          </div>
+          <div class="toolbar cli-filtros hidden" id="evFiltros">
             <select id="evPerfil"><option value="">Todos os perfis</option></select>
             <select id="evCanal"><option value="">Qualquer canal</option><option value="proprio">Pede pelo canal próprio</option><option value="ifood">Já pediu no iFood</option><option value="food99">Já pediu no 99Food</option></select>
             <select id="evTurno"><option value="">Qualquer turno</option></select>
@@ -950,6 +973,7 @@ html.embutido #area,html.embutido body.fixo #area{margin-left:0}
             <input type="number" id="evPedMin" min="0" placeholder="mín. de pedidos" style="width:130px">
             <select id="evPts" title="Filtrar por pontos de fidelidade"><option value="">Qualquer pontuação</option><option value="1">Com pontos</option><option value="50">50+ pontos</option><option value="100">100+ pontos</option><option value="200">200+ pontos</option><option value="500">500+ pontos</option><option value="1000">1.000+ pontos</option><option value="sem">Sem pontos</option></select>
             <input type="search" id="evFav" placeholder="favorito contém…" style="width:160px">
+            <button class="limpar hidden" id="evLimparF">Limpar filtros</button>
           </div></div></div>
         <div class="ev-passo"><div class="ev-num">2</div><div class="ev-corpo"><b>Mensagem</b>
           <div class="toolbar" style="margin-top:8px"><select id="evMsg"></select>
@@ -2268,7 +2292,7 @@ function publicoEnvio(){
 function evMarcado(cli,e){ if(EV.desmarcados.has(cli)) return false; if(EV.marcados.has(cli)) return true; return !e||e.st==='livre'; }
 function renderEvLista(){
   const op=$('#evMsg').value; const tpl=$('#evTexto').value; const clis=publicoEnvio();
-  let h='<tr><th style="width:34px"><input type="checkbox" id="evTodos" title="Marcar/desmarcar os que podem receber"></th><th>Cliente</th><th>Perfil</th><th>Última mensagem</th><th>Situação</th><th>Mensagem (clique para editar)</th></tr>';
+  let h=`<tr><th style="width:34px"><input type="checkbox" id="evTodos" title="Marcar/desmarcar os que podem receber"></th><th>Cliente</th>${EV_MANUAL()?'<th>Enviar</th>':''}<th>Perfil</th><th>Última mensagem</th><th>Situação</th><th>Mensagem (clique para editar)</th></tr>`;
   let sel=0, pode=0, espera=0, semMsg=0; const LIM=400;
   clis.slice(0,LIM).forEach(cli=>{ const c=D.clientes[cli]; const e=envDe(cli);
     const txt=EV.textos[cli]!=null?EV.textos[cli]:preencherTpl(tpl,op,cli);
@@ -2277,19 +2301,20 @@ function renderEvLista(){
     const st=txt==null?['semmsg','sem sugestão para este cliente']:!e?['bloqueado','sem telefone']:[e.st,{livre:'✓ pode receber',aguardar:'⏳ esperar até '+dtCurta((e.lib||'').slice(0,10)),pausado:'⏸ pausado até '+dtCurta(e.lib),bloqueado:'🚫 não quer receber',so_app:'só pede por app',na_fila:'🕒 já na fila'}[e.st]];
     h+=`<tr class="${mk?'':'off'}"><td><input type="checkbox" data-evc="${cli}" ${mk?'checked':''} ${bloq?'disabled':''}></td>
       <td><a class="cli" data-i="${cli}">${esc(c.nome||'(sem nome)')}</a>${pinBtn(cli)}<span class="sub">${esc(bairroCli(cli)||'')}${ptsTag(c)}</span></td>
+      ${EV_MANUAL()?`<td>${!bloq&&txt?((w=>w?`<a class="wa" target="_blank" rel="noopener" href="${esc(w)}" title="${esc(txt)}">WhatsApp</a>`:'')(waLink(c,txt))):'<span class="muted">—</span>'}</td>`:''}
       <td>${esc(e?ENV_PERFIL[e.pf]||e.pf:'')}${e&&e.taxa>=0?`<span class="sub">responde ${e.taxa}%</span>`:''}</td>
       <td>${e&&e.ult?e.ult.toLocaleDateString('pt-BR')+`<span class="sub">${fmtN(e.n30)} no último mês</span>`:'<span class="muted">nunca</span>'}</td>
       <td><span class="ev-st ${st[0]}" title="${esc(e&&e.mot||'')}">${esc(st[1])}</span></td>
       <td class="msg" data-evt="${cli}">${txt==null?'':esc(txt)}</td></tr>`; });
-  if(!clis.length) h+='<tr><td colspan="6" class="muted" style="padding:20px">Ninguém com telefone nesse grupo e filtros.</td></tr>';
+  if(!clis.length) h+=`<tr><td colspan="${EV_MANUAL()?7:6}" class="muted" style="padding:20px">Ninguém com telefone nesse grupo e filtros.</td></tr>`;
   $('#tbEv').innerHTML=h;
   const r=ENVCFG.regras||{}; const med=((+r.intervalo_min||3)+(+r.intervalo_max||9))/2;
   $('#evResumo').innerHTML=`<span><b>${fmtN(clis.length)}</b> no grupo${clis.length>LIM?' (mostrando '+LIM+')':''}</span><span class="ok"><b>${fmtN(sel)}</b> selecionados</span>`+
     (espera?`<span class="av"><b>${fmtN(espera)}</b> fora do limite de frequência (desmarcados)</span>`:'')+(semMsg?`<span class="av"><b>${fmtN(semMsg)}</b> sem sugestão para essa campanha</span>`:'')+
-    (sel?`<span>~${sel*med<60?Math.max(1,Math.round(sel*med))+' min':(Math.round(sel*med/60*10)/10).toLocaleString('pt-BR')+' h'} de envio, 1 a cada ${r.intervalo_min}–${r.intervalo_max} min, das ${String(r.horario||'').replace('-',' às ')}</span>`:'');
+    (EV_MANUAL()?(sel?`<span>Clique em <b>WhatsApp</b> em cada cliente: a mensagem já vai pronta e conta para o limite de frequência.</span>`:''):sel?`<span>~${sel*med<60?Math.max(1,Math.round(sel*med))+' min':(Math.round(sel*med/60*10)/10).toLocaleString('pt-BR')+' h'} de envio, 1 a cada ${r.intervalo_min}–${r.intervalo_max} min, das ${String(r.horario||'').replace('-',' às ')}</span>`:'');
   $('#evAgendar').textContent=sel?`Agendar envio de ${fmtN(sel)} mensage${sel===1?'m':'ns'}`:'Agendar envio';
-  $('#evAgendar').disabled=!sel||!ENVCFG.ativo||!AO_VIVO;
-  $('#evAviso').textContent=!AO_VIVO?'Abra pelo atalho Painel Mariá para enviar.':!ENVCFG.ativo?'Ligue o envio automático no config.ini (seção [whatsapp]) para agendar.':'';
+  $('#evAgendar').disabled=!sel||!ENVCFG.ativo||!AO_VIVO; $('#evAgendar').classList.toggle('hidden',EV_MANUAL());
+  $('#evAviso').textContent=!AO_VIVO?'Abra pelo atalho Painel Mariá para enviar.':!ENVCFG.ativo?'Envio automático desligado: mande pelo botão WhatsApp de cada cliente acima.':'';
   $('#tbEv').querySelectorAll('input[data-evc]').forEach(cb=>cb.onchange=()=>{ const cli=+cb.dataset.evc; if(cb.checked){ EV.marcados.add(cli); EV.desmarcados.delete(cli);} else { EV.desmarcados.add(cli); EV.marcados.delete(cli);} renderEvLista(); });
   const todos=$('#evTodos'); if(todos) todos.onchange=()=>{ clis.slice(0,LIM).forEach(cli=>{ const e=envDe(cli); if(todos.checked){ EV.desmarcados.delete(cli); if(e&&e.st==='livre') EV.marcados.add(cli);} else { EV.desmarcados.add(cli); EV.marcados.delete(cli);} }); renderEvLista(); };
   $('#tbEv').querySelectorAll('td.msg').forEach(td=>td.onclick=()=>{ if(td.querySelector('textarea')) return; const cli=+td.dataset.evt; const t=td.textContent;
@@ -2316,9 +2341,10 @@ function evAtualizar(){
 function renderEvStatus(r){
   const conn=EV.conn;
   let h=`<h2>Envio automático ${ENVCFG.ativo?'<span class="tag" style="background:#E7F4EC;color:#1d6b40">ligado · '+esc(ENVCFG.nome)+'</span>':'<span class="tag">desligado</span>'}</h2>`;
-  if(!ENVCFG.ativo){ h+=`<p class="desc">Para o painel mandar as mensagens sozinho, conecte o WhatsApp da loja a um serviço de envio e preencha a seção <b>[whatsapp]</b> do <b>config.ini</b>:<br>
+  if(!ENVCFG.ativo){ h=`<details class="ev-desl"><summary><b>Envio automático desligado</b> · as mensagens saem pelo botão <b>WhatsApp</b> de cada cliente <span class="ev-como">Como ligar o envio automático</span></summary>`;
+    h+=`<p class="desc">Para o painel mandar as mensagens sozinho, conecte o WhatsApp da loja a um serviço de envio e preencha a seção <b>[whatsapp]</b> do <b>config.ini</b>:<br>
     • <b>Z-API</b> (z-api.io): crie uma instância, leia o QR code com o WhatsApp da loja e copie <b>ID da instância</b>, <b>Token</b> e <b>Client-Token</b> (em Segurança) para <code>provedor = zapi</code>, <code>instancia</code>, <code>token</code> e <code>client_token</code>.<br>
-    • <b>Evolution API</b>: <code>provedor = evolution</code>, <code>url</code>, <code>instancia</code> e <code>apikey</code>.<br>Depois rode "Desligar vigia" e "Ligar vigia e alertas". Até lá, você pode montar a lista aqui e continuar enviando pelo botão WhatsApp de cada cliente.</p>`; }
+    • <b>Evolution API</b>: <code>provedor = evolution</code>, <code>url</code>, <code>instancia</code> e <code>apikey</code>.<br>Depois rode "Desligar vigia" e "Ligar vigia e alertas". Até lá, você pode montar a lista aqui e continuar enviando pelo botão WhatsApp de cada cliente.</p></details>`; }
   else if(r){
     h+=`<div class="ev-stat"><span><i class="bola ${conn==null?'':conn.ok?'on':'off'}"></i>${conn==null?'conferindo conexão…':esc(conn.texto)}</span>
       <span>Hoje: <b>${fmtN(r.enviados_hoje)}</b> de ${fmtN(r.limite_hoje)} automáticas${r.manuais_hoje?' · '+fmtN(r.manuais_hoje)+' pelo botão':''}</span>
@@ -2344,7 +2370,7 @@ function renderEvStatus(r){
 function renderEvRegras(){
   const r=ENVCFG.regras; if(!r){ $('#evRegras').innerHTML=''; return; }
   const cont={}; Object.values(ENV).forEach(e=>cont[e[0]]=(cont[e[0]]||0)+1);
-  let h=`<h2>Regras de frequência</h2><p class="desc">Cada cliente recebe no máximo 1 mensagem a cada X dias, conforme o perfil. Quem recebe ${r.pausa_sem_resposta} mensagens seguidas sem fazer nenhum pedido entra em pausa. Estas regras valem para o envio automático e para os avisos quando você clica em WhatsApp.</p><div class="ev-reg">`;
+  let h=`<details class="ev-regras"><summary><h2>Regras de frequência</h2><span class="muted">no máximo 1 mensagem a cada X dias, conforme o perfil · pausa depois de ${r.pausa_sem_resposta} sem pedido</span><span class="ev-como">Ver e ajustar</span></summary><p class="desc">Cada cliente recebe no máximo 1 mensagem a cada X dias, conforme o perfil. Quem recebe ${r.pausa_sem_resposta} mensagens seguidas sem fazer nenhum pedido entra em pausa. Estas regras valem para o envio automático e para os avisos quando você clica em WhatsApp.</p><div class="ev-reg">`;
   (ENVCFG.perfis||[]).forEach(([k,n,x])=>{ h+=`<label><b>${esc(n)} · ${fmtN(cont[k]||0)} clientes</b><span class="x">${esc(x)}</span><span>1 mensagem a cada <input type="number" min="1" max="365" data-rp="${k}" value="${r.perfis[k]}"> dias</span></label>`; });
   h+=`</div><div class="ev-reg">
     <label><b>Pausa para quem não responde</b>depois de <input type="number" min="1" max="20" data-rg="pausa_sem_resposta" value="${r.pausa_sem_resposta}"> mensagens sem pedido, pausar por <input type="number" min="1" max="365" data-rg="dias_pausa" value="${r.dias_pausa}"> dias</label>
@@ -2353,7 +2379,7 @@ function renderEvRegras(){
     <label><b>Horário de envio</b><input type="text" data-rg="horario" value="${esc(r.horario)}" style="width:120px"> (ex.: 10:00-21:00)</label>
     <label><b>Aquecimento</b><span><input type="checkbox" data-rg="aquecimento" ${r.aquecimento?'checked':''}> nos primeiros 7 dias, começa com 10 por dia e sobe 5 por dia</span></label>
     <label><b>Clientes que só pedem por app</b><span><input type="checkbox" data-rg="incluir_so_app" ${r.incluir_so_app?'checked':''}> incluir (o telefone veio do iFood/99; usar para marketing pode ir contra os termos deles)</span></label>
-  </div><div style="margin-top:12px">${AO_VIVO?'<button class="btn principal" id="evSalvarRegras">Salvar regras</button> <span class="muted" id="evRegrasMsg" style="font-size:13px"></span>':'<span class="muted">Abra pelo atalho Painel Mariá para mudar as regras.</span>'}</div>`;
+  </div><div style="margin-top:12px">${AO_VIVO?'<button class="btn principal" id="evSalvarRegras">Salvar regras</button> <span class="muted" id="evRegrasMsg" style="font-size:13px"></span>':'<span class="muted">Abra pelo atalho Painel Mariá para mudar as regras.</span>'}</div></details>`;
   $('#evRegras').innerHTML=h;
   const b=$('#evSalvarRegras'); if(b) b.onclick=()=>{ const n={perfis:{}}; $('#evRegras').querySelectorAll('[data-rp]').forEach(i=>n.perfis[i.dataset.rp]=+i.value);
     $('#evRegras').querySelectorAll('[data-rg]').forEach(i=>n[i.dataset.rg]=i.type==='checkbox'?i.checked:i.type==='number'?+i.value:i.value);
@@ -2362,6 +2388,11 @@ function renderEvRegras(){
       api('/api/estado').then(e0=>{ let k=0; const t=setInterval(()=>{ k++; api('/api/estado').then(e=>{ if(e.versao!==e0.versao||k>30){ clearInterval(t); location.reload(); } }); },1500); }); }); };
 }
 let EV_PRONTO=false;
+/* envio automático desligado: a revisão vira lista para mandar pelo botão WhatsApp de cada cliente */
+const EV_MANUAL=()=>AO_VIVO&&!ENVCFG.ativo;
+const EV_FILTROS=['#evPerfil','#evCanal','#evTurno','#evBairro','#evPts','#evDiasMin','#evDiasMax','#evPedMin','#evFav'];
+function evContarFiltros(){ const n=EV_FILTROS.filter(x=>$(x).value!=='').length, b=$('#evMaisF'), aberto=!$('#evFiltros').classList.contains('hidden');
+  b.textContent=(aberto?'▴ Menos filtros':'⚙ Mais filtros')+(n?` (${n})`:''); b.classList.toggle('ativo',!!n); b.setAttribute('aria-expanded',aberto?'true':'false'); $('#evLimparF').classList.toggle('hidden',!n); }
 function renderEnvios(){
   if(!EV_PRONTO){ EV_PRONTO=true;
     $('#evFonte').innerHTML=fontesEnvio().map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('');
@@ -2378,6 +2409,9 @@ function renderEnvios(){
     ['#evPerfil','#evCanal','#evTurno','#evBairro','#evPts'].forEach(x=>$(x).onchange=renderEvLista);
     ['#evDiasMin','#evDiasMax','#evPedMin','#evFav'].forEach(x=>$(x).oninput=()=>{ clearTimeout(tm); tm=setTimeout(renderEvLista,300); });
     $('#evAgendar').onclick=agendarEnvio;
+    $('#evMaisF').onclick=()=>{ $('#evFiltros').classList.toggle('hidden'); evContarFiltros(); };
+    $('#evLimparF').onclick=()=>{ EV_FILTROS.forEach(x=>$(x).value=''); evContarFiltros(); renderEvLista(); };
+    EV_FILTROS.forEach(x=>$(x).addEventListener($(x).tagName==='SELECT'?'change':'input',evContarFiltros));
     renderEvRegras();
   }
   renderEvLista(); renderEvStatus(EV.estado); evAtualizar();
