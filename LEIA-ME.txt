@@ -473,6 +473,14 @@ CLIENTES MAIS ORGANIZADO (v2.29.0)
   635 no grupo".
 - No celular, cada cliente vira um cartão.
 
+PREÇO POR CANAL MAIS CLARO (v2.30.0)
+- As taxas de cada canal ficam recolhidas numa linha de resumo (ex.: "Balcão 8% · iFood 27% ·
+  99 29%"); o botão "Editar taxas" abre os campos.
+- Acima da tabela dá para escolher "Comparar todos" ou só Balcão, só iFood ou só 99 (a escolha
+  fica lembrada). Com um canal só, a tabela cabe na tela.
+- A explicação da tabela está em "Como ler esta tabela".
+- No celular, a tabela mostra um canal por vez e cada pizza vira um cartão.
+
 VIGIA E ALERTAS EM TEMPO REAL
 -----------------------------
 Dê dois cliques UMA VEZ em "Ligar vigia e alertas (Windows).bat".
