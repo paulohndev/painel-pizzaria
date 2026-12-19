@@ -481,6 +481,11 @@ PREÇO POR CANAL MAIS CLARO (v2.30.0)
 - A explicação da tabela está em "Como ler esta tabela".
 - No celular, a tabela mostra um canal por vez e cada pizza vira um cartão.
 
+PAINEL GERAL: RESULTADO SÓ COM GASTOS LANÇADOS (v2.31.0)
+- Um mês sem nenhuma despesa nem folha lançada não aparece mais com "margem de 100%". O resumo,
+  o quadro Resultado, a tabela dos meses e o "para onde vai cada R$ 100" avisam que falta lançar
+  os gastos do mês; o resultado aparece assim que eles entrarem no app Despesas.
+
 VIGIA E ALERTAS EM TEMPO REAL
 -----------------------------
 Dê dois cliques UMA VEZ em "Ligar vigia e alertas (Windows).bat".
