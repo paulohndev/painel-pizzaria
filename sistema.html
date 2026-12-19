@@ -88,6 +88,8 @@ function render(s){
     +(s.com_vigia?'':kpi('Modo','sem o vigia (teste)'));
   const u=s.ia_uso||{},t=u.total||{};
   if(!s.ia||!s.ia.ativa){$('iaKpis').innerHTML=kpi('Zoe','desligada (seção [ia] do config.ini)');$('iaTab').style.display='none';return}
+  const ie=s.ia.erro;const av=document.getElementById('iaAviso')||(()=>{const d=document.createElement('div');d.id='iaAviso';$('iaKpis').before(d);return d})();
+  av.innerHTML=ie?`<div class="aviso"><b>A Zoe está fora do ar</b> (desde ${esc(ie.em)}): ${esc(ie.texto)}</div>`:'';
   $('iaKpis').innerHTML=kpi('Chamadas',fmtN(t.chamadas))+kpi('Tokens enviados',fmtK((t.entrada||0)+(t.cache_lido||0)+(t.cache_criado||0)))
     +kpi('Tokens recebidos',fmtK(t.saida))+kpi('Reaproveitados (mais baratos)',fmtK(t.cache_lido));
   const dias=[];for(let i=13;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);dias.push(d.toISOString().slice(0,10))}

@@ -5,6 +5,7 @@ Só usa a biblioteca padrão do Python. Nunca manda telefone nem endereço de cl
 import json
 import os
 import threading
+import time
 import urllib.error
 import urllib.request
 
@@ -56,6 +57,7 @@ class IA:
         rapido, forte = MODELOS.get(self.provedor, ("", ""))
         self.modelo = (ia.get("modelo") or "").strip() or rapido
         self.modelo_forte = (ia.get("modelo_forte") or "").strip() or forte
+        self.ultimo_erro = None  # {"texto", "em"} quando a chave é recusada ou acaba o crédito (some na próxima resposta boa)
         self.ao_usar = None  # função(rotulo, modelo, entrada, saida, cache_lido, cache_criado) para registrar o gasto
 
     def _registrar(self, modelo, r):
@@ -86,7 +88,9 @@ class IA:
                                      headers=dict({"Content-Type": "application/json"}, **cab))
         try:
             with urllib.request.urlopen(req, timeout=180) as r:
-                return json.loads(r.read().decode("utf-8"))
+                out = json.loads(r.read().decode("utf-8"))
+            self.ultimo_erro = None
+            return out
         except urllib.error.HTTPError as e:
             try:
                 msg = json.loads(e.read().decode("utf-8")).get("error") or {}
@@ -94,8 +98,11 @@ class IA:
             except Exception:
                 msg = ""
             if e.code in (401, 403):
+                self.ultimo_erro = {"texto": "A chave da IA foi recusada (erro %d). Confira na conta da IA se a chave está ativa e tem crédito, "
+                                             "e a linha 'chave' na seção [ia] do config.ini." % e.code, "em": time.strftime("%d/%m %H:%M")}
                 raise ErroIA("A chave da IA foi recusada. Confira a linha 'chave' na seção [ia] do config.ini.")
             if e.code == 429:
+                self.ultimo_erro = {"texto": "A IA está sem crédito ou recebendo pedidos demais (erro 429).", "em": time.strftime("%d/%m %H:%M")}
                 raise ErroIA("A IA está sem crédito ou recebendo pedidos demais. Confira o saldo da conta e tente de novo.")
             raise ErroIA("A IA respondeu com erro %s. %s" % (e.code, msg or ""), e.code, msg or "")
         except (urllib.error.URLError, OSError) as e:

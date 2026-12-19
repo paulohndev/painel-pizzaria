@@ -723,6 +723,11 @@ document.getElementById('iaFab').onclick=()=>mariaIA();
   function mostrar(html,cor){bar.innerHTML=html;bar.style.background=cor||'#2a1212';bar.style.display='flex'}
   function esconder(){bar.style.display='none'}
   window.mariaRecarregar=()=>location.reload();
+  /* Zoe com problema (ex.: chave recusada): um aviso só, uma vez por sessão, em vez de um erro em cada página */
+  window.mariaAvisoZoe=(msg,grave)=>{if(!grave)return;try{if(sessionStorage.getItem('maria_aviso_zoe'))return;sessionStorage.setItem('maria_aviso_zoe','1')}catch(e){}
+    mostrar('✨ A Zoe está fora do ar: '+esc(msg)+' <button style="border:0;border-radius:8px;padding:6px 12px;background:#ffa100;color:#2a1212;font-weight:700;cursor:pointer">Ver detalhes</button> '+
+      '<button style="border:0;border-radius:8px;padding:6px 10px;background:transparent;color:#fff;cursor:pointer" aria-label="Fechar">✕</button>','#8a5a00');
+    const bs=bar.querySelectorAll('button');bs[0].onclick=()=>{esconder();abrir('sistema')};bs[1].onclick=esconder};
   window.mariaAvisoConflito=(nome,copia)=>{
     mostrar('⚠ Os dados de '+esc(nome)+' foram mudados em outra janela ou aparelho. Para não apagar nada, esta janela não salvou por cima'+
       (copia?' (o que ela tinha ficou guardado em Database\\'+esc(copia)+')':'')+'. Recarregue para ver a versão mais nova. '+

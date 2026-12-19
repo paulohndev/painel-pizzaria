@@ -1356,7 +1356,8 @@ def status_sistema():
     ia = ESTADO.get("ia")
     out = {"versao": PROGRAMA["versao"], "ligado_em": PROGRAMA["ligado_em"], "com_vigia": PAI is not None,
            "aviso_config": comum.aviso_config(), "painel_gerado_em": gerado,
-           "ultima_verificacao": (v.ult_versao if v else {}), "ia": {"ativa": bool(ia and ia.ativa), "nome": ia.nome() if ia else ""}}
+           "ultima_verificacao": (v.ult_versao if v else {}), "ia": {"ativa": bool(ia and ia.ativa), "nome": ia.nome() if ia else "",
+                  "erro": getattr(ia, "ultimo_erro", None) if ia else None}}
     db = conectar()
     try:
         out["ia_uso"] = ia_uso_resumo(db)

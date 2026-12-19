@@ -307,7 +307,32 @@ a.cli:hover{color:var(--red2);border-bottom-color:var(--sun)}
 .kpi.filtro{cursor:pointer}
 .kpi.filtro:hover{transform:translateY(-2px)}
 .kpi.filtro.sel{outline:3px solid var(--sun);outline-offset:2px}
-.kpis.filtrando .kpi.filtro:not(.sel){opacity:.45}
+.kpis.filtrando .kpi.filtro:not(.sel){filter:opacity(.62) saturate(.8)}
+.kpis.filtrando .kpi.filtro:not(.sel):hover{filter:none}
+.kpis.filtrando .kpi.filtro.vazio:not(.sel){filter:opacity(.38) saturate(.6)}
+#hojeResumo.ja .kpi{animation:none}
+.kpi.filtro.todas{background:#fff;border:1px dashed var(--line)}
+.hj-mais{display:block;margin:12px auto 2px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 18px;font:inherit;font-size:13px;font-weight:600;color:#6e0000;cursor:pointer}
+.hj-mais:hover{background:#FFF4DE}
+.hj-busca-nota{margin:14px 0 0;font-size:13px}
+@media (max-width:700px){
+  /* listas de "Quem chamar hoje" viram cartões no celular */
+  #hojeBlocos .card h2{flex-wrap:wrap;gap:8px}
+  #hojeBlocos [data-envbloco]{margin-left:0!important}
+  #hojeBlocos .tablebox{max-height:none;overflow:visible}
+  #hojeBlocos table,#hojeBlocos tbody{display:block;width:100%}
+  #hojeBlocos tr:has(th){display:none}
+  #hojeBlocos tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:12px 0;border-bottom:1px solid var(--line2);align-items:center}
+  #hojeBlocos td{display:block;border:0!important;padding:0!important;min-width:0}
+  #hojeBlocos td:nth-child(1){grid-column:1;grid-row:1}
+  #hojeBlocos td:nth-child(5){grid-column:2;grid-row:1;text-align:right}
+  #hojeBlocos td:nth-child(4){grid-column:1/-1;grid-row:2;font-size:13px}
+  #hojeBlocos td:nth-child(2){grid-column:1;grid-row:3}
+  #hojeBlocos td:nth-child(3){grid-column:2;grid-row:3;justify-self:end;display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mut)}
+  #hojeBlocos td:nth-child(3)::before{content:'Feito'}
+  #hojeResumo{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(140px,1fr);grid-template-columns:none;overflow-x:auto;padding:4px 4px 8px;scroll-snap-type:x proximity}
+  #hojeResumo .kpi{scroll-snap-align:start}
+}
 .tbusca{font:inherit;font-size:13px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:#fff;min-width:200px;margin:0 0 10px}
 .tb-vazio td{color:var(--mut);padding:16px!important}
 .gv-filtro{display:flex;gap:6px;flex-wrap:wrap;padding:0 18px 10px}
@@ -1590,14 +1615,21 @@ function renderHoje(){
     (idade>30?`<br><b>Atenção:</b> os dados são de ${REF.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}. Rode "Atualizar painel".`:'');
   $('#qtHoje').dataset.base=tot; $('#qtHoje').textContent=tot||'';
   const CURTO={avaliacao:'Avaliações ruins',aniversario:'Aniversários',segundo:'Boas-vindas',lembrete:'Dia de costume',reativar:'Sumidos',migrou:'Foram pros apps'};
-  $('#hojeResumo').innerHTML=BL.filter(b=>b.id!=='avaliacao'||L.avaliacao.length).map(b=>`<div class="kpi filtro ${HF.bloco===b.id?'sel':''}" data-b="${b.id}" title="Clique para ver só esta lista"><div class="lbl">${esc(CURTO[b.id]||b.curto)}</div><div class="val">${L[b.id].length}</div><div class="cmp">${{avaliacao:'nota 3 ou menos',aniversario:'próximos 7 dias',segundo:'1º pedido há 2–5 dias',lembrete:'pedem neste dia',reativar:'mais valiosos',migrou:'iFood / 99'}[b.id]||'promoção de hoje'}</div></div>`).join('');
-  $('#hojeResumo').classList.toggle('filtrando',!!HF.bloco);
-  $('#hojeResumo').querySelectorAll('.kpi.filtro').forEach(k=>k.onclick=()=>{ HF.bloco=HF.bloco===k.dataset.b?null:k.dataset.b; renderHoje(); });
+  /* os grupos funcionam como abas: uma lista por vez (antes, todas apareciam empilhadas e a página tinha 7 telas) */
+  const aba=blocoAtivo(L);
+  $('#hojeResumo').innerHTML=BL.filter(b=>b.id!=='avaliacao'||L.avaliacao.length).map(b=>`<div class="kpi filtro ${aba===b.id?'sel':''} ${L[b.id].length?'':'vazio'}" data-b="${b.id}" title="Ver esta lista"><div class="lbl">${esc(CURTO[b.id]||b.curto)}</div><div class="val">${L[b.id].length}</div><div class="cmp">${{avaliacao:'nota 3 ou menos',aniversario:'próximos 7 dias',segundo:'1º pedido há 2–5 dias',lembrete:'pedem neste dia',reativar:'mais valiosos',migrou:'iFood / 99'}[b.id]||'promoção de hoje'}</div></div>`).join('')+
+    (tot?`<div class="kpi filtro todas ${aba==='todos'?'sel':''}" data-b="todos" title="Ver todas as listas, uma embaixo da outra"><div class="lbl">Todas as listas</div><div class="val">${tot}</div><div class="cmp">uma embaixo da outra</div></div>`:'');
+  $('#hojeResumo').classList.add('filtrando');
+  $('#hojeResumo').querySelectorAll('.kpi.filtro').forEach(k=>k.onclick=()=>{ HF.bloco=k.dataset.b; $('#hojeResumo').classList.add('ja'); renderHoje(); });
   HOJE_L=L; setTimeout(()=>{ const bu=$('#hojeUrg'); if(bu) bu.onclick=()=>abrirGaveta(); renderAlertas(); },0);
   renderHojeNums(); renderHojeCards(L);
   renderHojeBlocos();
 }
-let HF={bloco:null}, HOJE_L=null, RES_HOJE=null;
+let HF={bloco:null,mais:{}}, HOJE_L=null, RES_HOJE=null;
+const HOJE_LINHAS=10; // quantas pessoas cada lista mostra antes do "Mostrar mais"
+/* lista escolhida em "Quem chamar hoje": a que a pessoa clicou, ou a primeira que tem alguém */
+function blocoAtivo(L){ if(HF.bloco==='todos') return 'todos'; const BL=blocosDia().filter(b=>(L[b.id]||[]).length);
+  if(HF.bloco&&BL.some(b=>b.id===HF.bloco)) return HF.bloco; return (BL[0]||{}).id||null; }
 const semAc=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const BAIRRO_CLI={}; function bairroCli(cli){ if(cli in BAIRRO_CLI) return BAIRRO_CLI[cli]; const m={}; P.forEach(p=>{ if(p.cli===cli&&p.b>=0) m[p.b]=(m[p.b]||0)+1; }); const k=Object.keys(m).sort((a,b)=>m[b]-m[a])[0]; return BAIRRO_CLI[cli]=k!=null?D.bairros[k]:''; }
 function motivosItem(bid,it){
@@ -1616,13 +1648,15 @@ function renderHojeBlocos(){
   const q=semAc($('#hBusca').value.trim()), mot=$('#hMotivo').value, bai=$('#hBairro').value, ocultar=$('#hOcultar').checked, hp=$('#hPts').value;
   // opções dos filtros a partir do que está na tela
   const cntM={}, cntB={};
-  blocosDia().forEach(b=>{ if(HF.bloco&&HF.bloco!==b.id) return; L[b.id].forEach(it=>{ it._m=it._m||motivosItem(b.id,it); it._m.forEach(m=>cntM[m]=(cntM[m]||0)+1); const bb=it.cli>=0?bairroCli(it.cli):''; if(bb) cntB[bb]=(cntB[bb]||0)+1; }); });
+  const aba=blocoAtivo(L), buscando=!!q; // buscando: procura em todas as listas
+  const mostra=b=>buscando||aba==='todos'||aba===b.id;
+  blocosDia().forEach(b=>{ if(!mostra(b)) return; L[b.id].forEach(it=>{ it._m=it._m||motivosItem(b.id,it); it._m.forEach(m=>cntM[m]=(cntM[m]||0)+1); const bb=it.cli>=0?bairroCli(it.cli):''; if(bb) cntB[bb]=(cntB[bb]||0)+1; }); });
   const opts=(sel,cnt,todos)=>{ const ks=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]||a.localeCompare(b)); if(sel.value&&!cnt[sel.value]) ks.unshift(sel.value);
     const v=sel.value; sel.innerHTML=`<option value="">${todos}</option>`+ks.map(k=>`<option value="${esc(k)}">${esc(k)} (${cnt[k]||0})</option>`).join(''); sel.value=v; };
   opts($('#hMotivo'),cntM,'Todos os motivos'); opts($('#hBairro'),cntB,'Todos os bairros');
-  const ativo=!!(q||mot||bai||ocultar||hp||HF.bloco); $('#hLimpar').classList.toggle('hidden',!ativo);
-  let h='', vis=0;
-  blocosDia().forEach(b=>{ if(HF.bloco&&HF.bloco!==b.id) return;
+  const ativo=!!(q||mot||bai||ocultar||hp); $('#hLimpar').classList.toggle('hidden',!ativo);
+  let h=buscando&&aba!=='todos'?'<p class="muted hj-busca-nota">Buscando em todas as listas.</p>':'', vis=0;
+  blocosDia().forEach(b=>{ if(!mostra(b)) return;
     const itens=L[b.id].filter(it=>{ const c=it.cli>=0?D.clientes[it.cli]:null;
       if(mot && !(it._m||[]).includes(mot)) return false;
       if(bai && (it.cli<0||bairroCli(it.cli)!==bai)) return false;
@@ -1631,8 +1665,9 @@ function renderHojeBlocos(){
       if(q && !semAc([c?c.nome:'', c?c.tel:'', it.cli>=0?bairroCli(it.cli):'', it.motivo].join(' ')).includes(q)) return false;
       return true; });
     if(!itens.length) return; vis+=itens.length;
+    const todosB=!!HF.mais[b.id]||buscando, parte=todosB?itens:itens.slice(0,HOJE_LINHAS);
     h+=`<div class="card" style="margin-top:20px"><h2>${b.nome} <span class="cont">${itens.length}${itens.length<L[b.id].length?' de '+L[b.id].length:''}</span>${b.id!=='avaliacao'?`<button class="btn" style="margin-left:auto;font-size:12.5px" data-envbloco="${b.id}">📨 Enviar para esta lista</button>`:''}</h2><p class="desc">${b.dica}</p><div class="tablebox"><table><tr><th>Cliente</th><th></th><th>Feito</th><th>Por quê</th><th class="num">Total gasto</th></tr>`;
-    itens.forEach(it=>{ const c=it.cli>=0?D.clientes[it.cli]:null;
+    parte.forEach(it=>{ const c=it.cli>=0?D.clientes[it.cli]:null;
       if(!c){ h+=`<tr><td class="muted">Cliente não identificado (pedido ${esc(it.aval?it.aval[5]:'')})</td><td>—</td><td></td><td class="why">${esc(it.motivo)}</td><td></td></tr>`; return; }
       const extra=b.id==='reativar'?{fav:(REC_DE[it.cli]||{}).favorito}:null;
       const msg=b.promo!=null?msgPromoCasa(PROMOS[b.promo],it.cli):b.camp?msgTipo(b.camp,it.cli,extra):`Oi ${primeiroNome(c)}! Aqui é da Pizzaria Mariá. Vi sua avaliação e queria entender o que aconteceu para a gente melhorar. Pode me contar?`;
@@ -1642,13 +1677,17 @@ function renderHojeBlocos(){
         <td class="ck"><input type="checkbox" data-id="${c.id}" data-camp="${b.camp||'avaliacao'}" ${feito?'checked':''}></td>
         <td class="why">${esc(it.motivo)}</td>
         <td class="num">${it.x?fmtR(it.x.v):''}${it.x?`<span class="sub">${fmtN(it.x.n)} pedidos</span>`:''}</td></tr>`; });
-    h+='</table></div></div>'; });
+    h+='</table></div>'+(parte.length<itens.length?`<button class="hj-mais" data-mais="${b.id}">Mostrar mais ${fmtN(itens.length-parte.length)} (são ${fmtN(itens.length)} no total)</button>`:
+      (HF.mais[b.id]&&itens.length>HOJE_LINHAS&&!buscando?`<button class="hj-mais" data-menos="${b.id}">Mostrar só os ${HOJE_LINHAS} primeiros</button>`:''))+'</div>'; });
   if(!vis && ativo) h='<div class="card" style="margin-top:20px"><p class="muted" style="margin:0">Ninguém com esses filtros. <button class="limpar" onclick="limparHoje()">Limpar filtros</button></p></div>';
+  else if(!vis && !buscando) h='<div class="card" style="margin-top:20px"><p class="muted" style="margin:0">Ninguém para chamar nesta lista hoje.</p></div>';
   $('#hojeBlocos').innerHTML=h;
+  $('#hojeBlocos').querySelectorAll('[data-mais]').forEach(b=>b.onclick=()=>{ HF.mais[b.dataset.mais]=true; renderHojeBlocos(); });
+  $('#hojeBlocos').querySelectorAll('[data-menos]').forEach(b=>b.onclick=()=>{ delete HF.mais[b.dataset.menos]; renderHojeBlocos(); window.scrollTo({top:$('#hojeResumo').getBoundingClientRect().top+window.scrollY-12,behavior:'smooth'}); });
   $('#hojeBlocos').querySelectorAll('[data-envbloco]').forEach(b=>b.onclick=()=>irParaEnvio('hoje:'+b.dataset.envbloco));
   $('#hojeBlocos').querySelectorAll('input[type=checkbox]').forEach(cb=>cb.onchange=()=>{ marcar(cb.dataset.id, cb.dataset.camp, cb.checked); if($('#hOcultar').checked) renderHojeBlocos(); });
 }
-function limparHoje(){ HF.bloco=null; $('#hPts').value=''; $('#hBusca').value=''; $('#hMotivo').value=''; $('#hBairro').value=''; $('#hOcultar').checked=false; renderHoje(); }
+function limparHoje(){ $('#hPts').value=''; $('#hBusca').value=''; $('#hMotivo').value=''; $('#hBairro').value=''; $('#hOcultar').checked=false; renderHoje(); }
 $('#hBusca').addEventListener('input',renderHojeBlocos); ['#hMotivo','#hBairro','#hOcultar','#hPts'].forEach(x=>$(x).addEventListener('change',renderHojeBlocos)); $('#hLimpar').onclick=limparHoje;
 
 // ------------------------------------------------------------ busca em qualquer tabela
@@ -1978,13 +2017,20 @@ $('#iaCopiarPub').onclick=()=>{ try{ navigator.clipboard.writeText($('#iaPubTxt'
 $('#iaEnviar').onclick=()=>{ window.open(IA_CTX.base+'?text='+encodeURIComponent($('#iaTxt').value),'_blank','noopener'); if(IA_CTX.a) marcarPeloBotao(IA_CTX.cli, IA_CTX.a); iaFechar(); };
 
 
+/* Zoe fora do ar (chave recusada, sem crédito): avisa uma vez só, no topo do sistema, e para de tentar em cada página */
+let ZOE_FORA='';
+function zoeFalhou(msg){ const grave=/recusad|crédito|credito|não está ligada|nao esta ligada/i.test(msg||'');
+  if(grave) ZOE_FORA=msg;
+  try{ if(window.top!==window&&window.top.mariaAvisoZoe) window.top.mariaAvisoZoe(msg,grave) }catch(e){} }
 // resumo do dia
 function iaResumo(novo){
   if(!AO_VIVO) return;
   const box=$('#iaResumo'), tx=$('#iaResumoTx');
   const mostrar=r=>{ if(r.texto){ box.classList.remove('hidden'); tx.textContent=r.texto; $('#iaResumoEm').textContent='gerado às '+(r.em||''); return true; } return false; };
-  const gerar=()=>{ box.classList.remove('hidden'); tx.innerHTML='<span class="gira"></span> Analisando os números de ontem e de hoje…';
-    api('/api/ia/resumo',{novo:!!novo}).then(r=>{ if(!mostrar(r)) tx.textContent=r.erro||'Não consegui gerar o resumo agora.'; }).catch(()=>{ tx.textContent='Não consegui gerar o resumo agora.'; }); };
+  /* se a Zoe falhar, o resumo some (em vez de ocupar espaço com o erro) e o aviso vai uma vez só para o topo */
+  const falhou=m=>{ box.classList.add('hidden'); zoeFalhou(m||'Não consegui gerar o resumo agora.'); };
+  const gerar=()=>{ if(ZOE_FORA) return falhou(ZOE_FORA); box.classList.remove('hidden'); tx.innerHTML='<span class="gira"></span> Analisando os números de ontem e de hoje…';
+    api('/api/ia/resumo',{novo:!!novo}).then(r=>{ if(!mostrar(r)) falhou(r.erro); }).catch(()=>falhou()); };
   if(novo) return gerar();
   api('/api/ia/resumo').then(r=>{ if(mostrar(r)) return; if(r.vazio&&r.ativa) gerar(); }).catch(()=>{});
 }
@@ -2832,9 +2878,9 @@ const DICAS={}; const DICA_PEDIDA={};
 function dicaOculta(a){ return store('dica_off_'+a)===hojeStr(); }
 function renderDica(a){
   const sec=$('#t-'+a); if(!sec) return; let box=$('#dica-'+a);
-  if(!IA_ON||dicaOculta(a)){ if(box) box.remove(); return; }
-  if(!box){ box=document.createElement('div'); box.className='ia-dica'; box.id='dica-'+a; sec.prepend(box); }
   const d=DICAS[a];
+  if(!IA_ON||dicaOculta(a)||(d&&d.erro)){ if(box) box.remove(); if(d&&d.erro) zoeFalhou(d.erro); return; }
+  if(!box){ box=document.createElement('div'); box.className='ia-dica'; box.id='dica-'+a; sec.prepend(box); }
   box.innerHTML=`<div class="cab">✨ Dica da Zoe para esta página ${d&&d.em?`<small>· gerada às ${esc(d.em)}</small>`:''}<span class="esp"></span><button data-dn="1" title="Gerar de novo">↻</button><button data-dx="1" title="Esconder hoje">✕</button></div>`+
     (!d?'<div class="tx muted"><span class="gira"></span> A Zoe está olhando os números desta página…</div>':d.erro?`<div class="tx muted">${esc(d.erro)}</div>`:`<div class="tx">${mdSimples(d.resposta||'')}</div>${(d.acoes||[]).map((x,i)=>acaoHTML(x,'0_'+i,5)).join('')}`);
   box.querySelector('[data-dn]').onclick=()=>pedirDica(a,true);
@@ -2843,7 +2889,7 @@ function renderDica(a){
   box.querySelectorAll('.ac-box .bts button').forEach(b=>b.style.background='#fff');
 }
 function pedirDica(a, novo){
-  if(!IA_ON||!DICA_ABAS.includes(a)||dicaOculta(a)) return;
+  if(!IA_ON||!DICA_ABAS.includes(a)||dicaOculta(a)||ZOE_FORA) return;
   if(DICA_PEDIDA[a]&&!novo){ renderDica(a); return; } DICA_PEDIDA[a]=true; if(novo) DICAS[a]=null; renderDica(a);
   api('/api/ia/dica',{aba:a, tela:telaContexto(), novo:!!novo}).then(r=>{ DICAS[a]=r.erro?{erro:r.erro}:r; renderDica(a); })
     .catch(()=>{ DICAS[a]={erro:'Não consegui falar com a Zoe agora.'}; renderDica(a); });
