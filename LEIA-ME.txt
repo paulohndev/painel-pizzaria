@@ -463,6 +463,16 @@ LEMBRETES MAIS LIMPOS (v2.28.0)
 - No grupo ficam à vista "Mensagem para o grupo" e "Tudo feito". A data do grupo, "Abrir como
   lista", "Perguntar à Zoe" e "Apagar o grupo" estão no botão ⋯ do grupo.
 
+CLIENTES MAIS ORGANIZADO (v2.29.0)
+- No topo há duas visões: "Lista de clientes" e "Mesma pessoa em vários canais" (a análise de
+  quem migrou para o iFood/99 e quem falta confirmar, que antes ficava no fim da página).
+- Os grupos viraram abas, com "Todos" no começo.
+- À vista ficam a busca e o CSV. Perfil de turno, bairro, contatado, cashback e "só WhatsApp"
+  estão em "Mais filtros" (o botão mostra quantos estão ligados).
+- A contagem avisa quando o filtro de WhatsApp esconde gente: "309 clientes com WhatsApp, de
+  635 no grupo".
+- No celular, cada cliente vira um cartão.
+
 VIGIA E ALERTAS EM TEMPO REAL
 -----------------------------
 Dê dois cliques UMA VEZ em "Ligar vigia e alertas (Windows).bat".
