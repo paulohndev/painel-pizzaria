@@ -486,6 +486,13 @@ PAINEL GERAL: RESULTADO SÓ COM GASTOS LANÇADOS (v2.31.0)
   o quadro Resultado, a tabela dos meses e o "para onde vai cada R$ 100" avisam que falta lançar
   os gastos do mês; o resultado aparece assim que eles entrarem no app Despesas.
 
+MENSAGENS › ENVIAR FUNCIONA SEM O ENVIO AUTOMÁTICO (v2.32.0)
+- Com o envio automático desligado, a revisão mostra o botão WhatsApp em cada cliente, com a
+  mensagem personalizada já pronta (conta para o limite de frequência, como nas outras telas).
+- O passo a passo de como ligar o envio automático virou uma linha que abre ao clicar.
+- Em "Quem vai receber" fica à vista a lista de origem; os outros filtros estão em "Mais filtros".
+- As regras de frequência abrem em "Ver e ajustar". No celular, a revisão vira cartões.
+
 VIGIA E ALERTAS EM TEMPO REAL
 -----------------------------
 Dê dois cliques UMA VEZ em "Ligar vigia e alertas (Windows).bat".
