@@ -137,6 +137,21 @@ svg text{font-family:"Segoe UI",system-ui,Arial,sans-serif}
 .canal-ver{margin-left:auto}
 .canal-ajuda{margin-top:10px}
 .canal-ajuda>summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--red)}
+.ins-ed{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:8px}
+.ins-ed label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut)}
+tr.ins-editando td{background:#FFFBF2}
+@media (max-width:700px){
+  #tIns,#tIns tbody{display:block;width:100%}
+  #tIns tr:first-child{display:none}
+  #tIns tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;padding:12px 0;border-bottom:1px solid var(--line)}
+  #tIns td{display:block;padding:0!important;border:0!important;text-align:left!important;min-width:0}
+  #tIns td:nth-child(1){display:none}
+  #tIns td:nth-child(2){grid-column:1/-1}
+  #tIns td:last-child{grid-column:1/-1;text-align:right!important}
+  #tIns td[data-l]::before{content:attr(data-l);display:block;font-size:11px;color:var(--mut);margin-bottom:2px}
+  #tIns td[colspan]{grid-column:1/-1}
+  .ins-filtro{width:100%;overflow-x:auto}
+}
 @media (max-width:700px){
   #tCanal thead{display:none}
   #tCanal,#tCanal tbody{display:block;width:100%}
@@ -528,7 +543,8 @@ rect.maria-x{transform-box:fill-box;transform-origin:0 50%;animation:cresceX .7s
       <div class="row"><input type="search" id="buscaIns" placeholder="Buscar insumo" style="width:240px"><span class="muted" id="insResumo"></span></div>
       <button class="btn sm" onclick="novoInsumo()">+ Novo insumo</button>
     </div>
-    <p class="muted" style="margin:10px 0 0">R$ por unidade = R$ pago × referência ÷ volume da embalagem. Ao mudar um preço aqui, <b>todas as fichas e preços sugeridos se atualizam</b>.</p>
+    <div class="seg ins-filtro" id="insFiltro" style="margin-top:12px"></div>
+    <p class="muted" style="margin:10px 0 0">Digite no campo amarelo o preço pago: <b>todas as fichas e preços sugeridos se atualizam</b>. Para mudar nome, embalagem, referência ou unidade, clique em ✎. R$ por unidade = R$ pago × referência ÷ volume da embalagem.</p>
   </div>
   <div class="card" id="compraCard"></div>
   <div class="card" style="overflow-x:auto"><table id="tIns"></table></div>
@@ -1166,24 +1182,42 @@ function remRev(id){const u=db.combos.filter(c=>c.itens.some(i=>i.tipo==='rev'&&
 /* ---------- INSUMOS ---------- */
 $('buscaIns').addEventListener('input',()=>rIns());
 const usos=cod=>db.fichas.filter(f=>f.itens.some(i=>i.cod===cod));
+/* Insumos: só o preço pago fica aberto na linha (é o que muda sempre); nome, embalagem, referência e unidade
+   abrem no ✎ da linha. Antes eram 5 campos por insumo, todos sempre abertos. */
+const INS_EDIT=new Set();let insFiltro='todos';
+function insFlags(i){const d=despDB(),vinc=!!(i.compra&&i.compra.itemId),prep=vinculadoPrep(i.cod);let novo=false;
+  if(vinc&&d){const r=precoCompras(i,d),at=precoUnit(i.cod);novo=!!(r&&r.pu>0&&at>0&&Math.abs((r.pu-at)/at)>=LIM_MUDOU)}
+  return{novo,semVinc:!vinc&&!prep,semUso:!usos(i.cod).length}}
 function rIns(){
-  const q=$('buscaIns').value.trim().toLowerCase(),l=db.insumos.filter(i=>!q||i.nome.toLowerCase().includes(q)||String(i.cod)===q).sort((a,b)=>a.cod-b.cod);
-  $('insResumo').textContent=`${db.insumos.length} insumos`;
-  $('tIns').innerHTML='<tr><th>Cód</th><th>Produto / insumo</th><th class="r">R$ pago</th><th class="r">Volume da embalagem</th><th class="r">Referência</th><th>Unidade</th><th class="r">R$ por unidade</th><th>Compras</th><th>Usado em</th><th></th></tr>'+
-    l.map(i=>{const u=usos(i.cod),v=db.fichas.find(f=>f.tipo==='preparo'&&f.vinculo===i.cod);return `<tr><td class="muted">${i.cod}</td>
-    <td><input class="cell" style="min-width:200px" value="${esc(i.nome)}" onchange="setIns(${i.cod},'nome',this.value)"></td>
-    <td class="r"><input class="cell num inp-yel" style="width:100px" value="${vIn(i.pago)}" onchange="setIns(${i.cod},'pago',this.value)" ${v?'disabled title="Calculado pela ficha vinculada"':''}></td>
-    <td class="r"><input class="cell num" style="width:90px" value="${vIn(i.vol,4)}" onchange="setIns(${i.cod},'vol',this.value)" ${v?'disabled':''}></td>
-    <td class="r"><input class="cell num" style="width:70px" value="${vIn(i.ref,4)}" onchange="setIns(${i.cod},'ref',this.value)" ${v?'disabled':''}></td>
-    <td><select class="cell" onchange="setIns(${i.cod},'un',this.value)">${[...new Set([...UNS,i.un])].filter(Boolean).map(x=>`<option ${x===i.un?'selected':''}>${x}</option>`).join('')}</select></td>
-    <td class="r"><b>${R4(precoUnit(i.cod))}</b>${v?`<br><span class="muted">pela ficha ${esc(nomeCurto(v))}</span>`:''}</td>
-    <td>${celCompra(i)}</td>
-    <td class="muted" title="${esc(u.map(f=>f.nome).join(', '))}">${u.length?u.length+' ficha'+(u.length>1?'s':''):'—'}</td>
-    <td><button class="icon del" onclick="excluirIns(${i.cod})">Excluir</button></td></tr>`}).join('');
+  const q=$('buscaIns').value.trim().toLowerCase();
+  const todos=db.insumos.map(i=>({i,f:insFlags(i)}));
+  const FS=[['todos','Todos',todos.length],['novo','Com preço novo das compras',todos.filter(x=>x.f.novo).length],['semVinc','Sem vínculo com as compras',todos.filter(x=>x.f.semVinc).length],['semUso','Não usados em fichas',todos.filter(x=>x.f.semUso).length]];
+  if(!FS.some(f=>f[0]===insFiltro))insFiltro='todos';
+  $('insFiltro').innerHTML=FS.map(([v,n,c])=>`<button data-insf="${v}" class="${insFiltro===v?'on':''}">${n} (${c})</button>`).join('');
+  const l=todos.filter(x=>(insFiltro==='todos'||x.f[insFiltro]||INS_EDIT.has(x.i.cod))&&(!q||x.i.nome.toLowerCase().includes(q)||String(x.i.cod)===q)).map(x=>x.i).sort((a,b)=>a.cod-b.cod);
+  $('insResumo').textContent=`${db.insumos.length} insumos${l.length<db.insumos.length?` · mostrando ${l.length}`:''}`;
+  $('tIns').innerHTML='<tr><th>Cód</th><th>Produto / insumo</th><th class="r">R$ pago</th><th class="r">R$ por unidade</th><th>Compras</th><th>Usado em</th><th></th></tr>'+
+    (l.length?l.map(i=>{const u=usos(i.cod),v=db.fichas.find(f=>f.tipo==='preparo'&&f.vinculo===i.cod),ed=INS_EDIT.has(i.cod);
+    const pago=`<input class="cell num inp-yel" style="width:100px" value="${vIn(i.pago)}" onchange="setIns(${i.cod},'pago',this.value)" ${v?'disabled title="Calculado pela ficha vinculada"':''}>`;
+    const nome=ed?`<input class="cell" style="min-width:200px" value="${esc(i.nome)}" onchange="setIns(${i.cod},'nome',this.value)">
+      <div class="ins-ed"><label>Volume da embalagem<input class="cell num" style="width:90px" value="${vIn(i.vol,4)}" onchange="setIns(${i.cod},'vol',this.value)" ${v?'disabled':''}></label>
+      <label>Referência<input class="cell num" style="width:70px" value="${vIn(i.ref,4)}" onchange="setIns(${i.cod},'ref',this.value)" ${v?'disabled':''}></label>
+      <label>Unidade<select class="cell" onchange="setIns(${i.cod},'un',this.value)">${[...new Set([...UNS,i.un])].filter(Boolean).map(x=>`<option ${x===i.un?'selected':''}>${x}</option>`).join('')}</select></label>
+      <button class="icon del" onclick="excluirIns(${i.cod})">Excluir insumo</button></div>`
+      :`<b>${esc(i.nome)}</b><br><span class="muted">embalagem ${vIn(i.vol,4)} · referência ${vIn(i.ref,4)} · ${esc(i.un||'')}</span>`;
+    return `<tr class="${ed?'ins-editando':''}"><td class="muted">${i.cod}</td><td>${nome}</td>
+    <td class="r" data-l="R$ pago">${pago}</td>
+    <td class="r" data-l="R$ por unidade"><b>${R4(precoUnit(i.cod))}</b>${v?`<br><span class="muted">pela ficha ${esc(nomeCurto(v))}</span>`:''}</td>
+    <td data-l="Compras">${celCompra(i)}</td>
+    <td class="muted" data-l="Usado em" title="${esc(u.map(f=>f.nome).join(', '))}">${u.length?u.length+' ficha'+(u.length>1?'s':''):'—'}</td>
+    <td class="r"><button class="icon" onclick="insEditar(${i.cod})" title="${ed?'Fechar a edição':'Editar nome, embalagem, referência e unidade'}">${ed?'✓ Pronto':'✎'}</button></td></tr>`}).join('')
+    :`<tr><td colspan="7" class="empty">${q?'Nenhum insumo encontrado.':'Nenhum insumo neste filtro. 👍'}</td></tr>`);
 }
+function insEditar(cod){INS_EDIT.has(cod)?INS_EDIT.delete(cod):INS_EDIT.add(cod);rIns()}
+document.addEventListener('click',e=>{const b=e.target.closest('#insFiltro [data-insf]');if(!b)return;insFiltro=b.dataset.insf;rIns()});
 function setIns(cod,k,v){const i=insumo(cod);if(k==='nome'||k==='un'){i[k]=k==='nome'?v.trim().toUpperCase():v}else{const n=num(v);if(!(n>=0)||(k!=='pago'&&!(n>0)))return toast('Valor inválido');i[k]=n}
   salvar();rIns();toast(k==='pago'?'Preço atualizado em todas as fichas':'Insumo atualizado')}
-function novoInsumo(){const cod=Math.max(0,...db.insumos.map(i=>i.cod))+1;db.insumos.push({cod,nome:'NOVO INSUMO',pago:0,vol:1,ref:1,un:'KG'});salvar();$('buscaIns').value='';rIns();toast(`Insumo ${cod} criado no fim da lista`);setTimeout(()=>{const r=$('tIns').rows;r[r.length-1].scrollIntoView({block:'center'});r[r.length-1].querySelector('input').select()},50)}
+function novoInsumo(){const cod=Math.max(0,...db.insumos.map(i=>i.cod))+1;db.insumos.push({cod,nome:'NOVO INSUMO',pago:0,vol:1,ref:1,un:'KG'});INS_EDIT.add(cod);insFiltro='todos';salvar();$('buscaIns').value='';rIns();toast(`Insumo ${cod} criado no fim da lista`);setTimeout(()=>{const r=$('tIns').rows;r[r.length-1].scrollIntoView({block:'center'});r[r.length-1].querySelector('input').select()},50)}
 function excluirIns(cod){const u=usos(cod),i=insumo(cod);if(u.length)return toast(`Usado em ${u.length} ficha(s). Remova das fichas antes.`);confirmar('Excluir insumo?',`"${i.nome}" será removido da base.`,()=>{db.insumos=db.insumos.filter(x=>x.cod!==cod);if(P().caixaCod===cod)P().caixaCod=null;mudou()},'Excluir')}
 
 /* ---------- SIMULAÇÃO ---------- */

@@ -45,7 +45,7 @@ gestao_equipe.html|gestao_painel.html|rFer 213407ab92 213407ab92 igual
 gestao_equipe.html|gestao_painel.html|reg13 1f9abd6df4 1f9abd6df4 igual
 gestao_equipe.html|gestao_painel.html|registrarFerias a65104c67a a65104c67a igual
 gestao_equipe.html|gestao_painel.html|removerFerias 38ec4ff20e 38ec4ff20e igual
-gestao_equipe.html|gestao_painel.html|render 6b8f758b4c 0b453169a3 diferente
+gestao_equipe.html|gestao_painel.html|render 6b8f758b4c f02e5c6447 diferente
 gestao_equipe.html|gestao_painel.html|resumoFerias 2fb33d855c 2fb33d855c igual
 gestao_equipe.html|gestao_painel.html|salProp 59211cce55 59211cce55 igual
 gestao_equipe.html|gestao_painel.html|salvar c70fb27d8a c70fb27d8a igual
@@ -76,7 +76,7 @@ gestao_fichas.html|gestao_painel.html|precoComercial a6c4389117 a6c4389117 igual
 gestao_fichas.html|gestao_painel.html|precoUnit 4f8dd0992a 4f8dd0992a igual
 gestao_fichas.html|gestao_painel.html|preparar 2a4b611396 2a4b611396 igual
 gestao_fichas.html|gestao_painel.html|rFichas 5d8c4b003d 6958b6654c diferente
-gestao_fichas.html|gestao_painel.html|render 18f11a5d72 0b453169a3 diferente
+gestao_fichas.html|gestao_painel.html|render 18f11a5d72 f02e5c6447 diferente
 gestao_fichas.html|gestao_painel.html|salvar c70fb27d8a c70fb27d8a igual
 gestao_fichas.html|gestao_painel.html|simBase e06ab04dda e06ab04dda igual
 gestao_fichas.html|gestao_painel.html|solta 47578fe809 47578fe809 igual
