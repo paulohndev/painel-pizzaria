@@ -457,6 +457,12 @@ TELA HOJE MAIS ORGANIZADA (v2.27.0)
   um erro no Resumo do dia e em cada página. Em Ajustes > Sistema e atualizações dá para ver
   desde quando.
 
+LEMBRETES MAIS LIMPOS (v2.28.0)
+- Cada grupo mostra 10 lembretes e o botão "Mostrar mais" (na busca aparecem todos).
+- Em cada lembrete ficam à vista só WhatsApp e ✓ Feito. Editar e Apagar estão no botão ⋯.
+- No grupo ficam à vista "Mensagem para o grupo" e "Tudo feito". A data do grupo, "Abrir como
+  lista", "Perguntar à Zoe" e "Apagar o grupo" estão no botão ⋯ do grupo.
+
 VIGIA E ALERTAS EM TEMPO REAL
 -----------------------------
 Dê dois cliques UMA VEZ em "Ligar vigia e alertas (Windows).bat".
