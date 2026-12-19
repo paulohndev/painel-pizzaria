@@ -447,6 +447,16 @@ SISTEMA QUE CUIDA DE SI MESMO (v2.26.0)
 - A Zoe não vê mais telefones escritos nas observações do pedido ou na referência do endereço
   (a menos que [ia] dados_pessoais = sim).
 
+TELA HOJE MAIS ORGANIZADA (v2.27.0)
+- Em "Quem chamar hoje", os quadros (Aniversários, Boas-vindas, Dia de costume, Sumidos,
+  Foram pros apps) viraram abas: aparece uma lista por vez, começando pela primeira que tem
+  alguém. O quadro "Todas as listas" mostra tudo junto, como antes.
+- Cada lista mostra 10 pessoas e o botão "Mostrar mais". A busca procura em todas as listas.
+- No celular, os quadros deslizam para o lado e cada pessoa vira um cartão.
+- Quando a Zoe está fora do ar (ex.: chave recusada), aparece um aviso só, uma vez, em vez de
+  um erro no Resumo do dia e em cada página. Em Ajustes > Sistema e atualizações dá para ver
+  desde quando.
+
 VIGIA E ALERTAS EM TEMPO REAL
 -----------------------------
 Dê dois cliques UMA VEZ em "Ligar vigia e alertas (Windows).bat".
