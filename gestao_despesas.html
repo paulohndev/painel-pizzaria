@@ -164,6 +164,25 @@ label.nt-modo{display:flex!important;flex-direction:row!important;gap:10px;align
 label.nt-modo input{width:18px!important;height:18px;min-height:0!important;margin:0!important;padding:0!important;flex:none;accent-color:#7a1010}
 label.nt-modo span{display:inline}
 .tag-semitens{font-size:11px;background:#faf3e8;color:#8a5a14;border-radius:999px;padding:1px 8px;margin-left:6px;font-weight:600}
+.fat-cw{font-size:11px;font-weight:600;color:#8a5a00;background:#FFF1D6;border-radius:999px;padding:1px 7px;margin-left:4px;white-space:nowrap}
+tr.fat-editando td{background:#FFFBF2}
+.fat-modo{gap:8px;font-size:13px}
+@media (max-width:700px){
+  #tab-fat .fgrid{grid-template-columns:1fr!important}
+  #fatTabela,#fatTabela tbody{display:block;width:100%}
+  #fatTabela tr:first-child{display:none}
+  #fatTabela tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line,#eadfd2);align-items:center}
+  #fatTabela td{display:block;border:0!important;padding:0!important;min-width:0;text-align:left!important}
+  #fatTabela td:nth-child(1){grid-column:1;grid-row:1}
+  #fatTabela td:nth-child(2){grid-column:2;grid-row:1;text-align:right!important}
+  #fatTabela td:nth-child(3){grid-column:1;grid-row:2;font-size:12.5px}
+  #fatTabela td:nth-child(3):not(:empty)::after{content:' pedidos';color:var(--mut,#6e5a50)}
+  #fatTabela td:nth-child(4){grid-column:2;grid-row:2;text-align:right!important;font-size:12.5px}
+  #fatTabela td:nth-child(5){grid-column:1/-1;font-size:12.5px}
+  #fatTabela td:nth-child(5):empty{display:none}
+  #fatTabela td:nth-child(6){grid-column:2;grid-row:3;justify-self:end}
+  #fatTabela input.fin{width:100%!important}
+}
 #dashVazio{display:none}
 #tab-dash.dash-vazio #dashVazio{display:block}
 #tab-dash.dash-vazio .dv-some{display:none}
@@ -534,7 +553,7 @@ rect.maria-x{transform-box:fill-box;transform-origin:0 50%;animation:cresceX .7s
     <div class="grid fkpis" id="fatKpis" style="margin-bottom:18px"></div>
     <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Faturamento por dia</h2><span class="leg"><span><i style="background:#c4342a"></i>Faturamento</span><span><i style="background:#2a1212;height:2px;width:14px;vertical-align:3px"></i>Média do mês</span><span><i style="background:#faf3e8;border:1px solid #eadfd2"></i>Fim de semana</span></span></div><div id="fatGraf"></div></div>
     <div class="grid fgrid" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start">
-      <div class="card"><h2>Lançamentos do mês</h2><div style="overflow-x:auto"><table id="fatTabela" class="ftab"></table></div></div>
+      <div class="card"><div class="row" style="justify-content:space-between;align-items:baseline;gap:10px"><h2 style="margin:0">Lançamentos do mês</h2><div class="row fat-modo" id="fatModo"></div></div><div style="overflow-x:auto;margin-top:10px"><table id="fatTabela" class="ftab"></table></div></div>
       <div><div class="card"><h2>Média por dia da semana</h2><div id="fatDow"></div><p class="muted" style="margin-bottom:0">Média dos dias lançados no mês.</p></div>
       <div class="card">
         <h2>Total por mês</h2>
@@ -1886,18 +1905,28 @@ function renderFat(){const ym=fatMesVer,s=fatStats(ym),hj=hoje(),atual=ym===mesA
     atual?['Projeção para o mês',isFinite(proj)?R(proj):'—',isFinite(proj)?`se mantiver a média nos ${nd} dias`:'lance alguns dias para projetar']:['Dias sem lançamento',String(nd-s.n),'no mês']
   ].map(([a,v,sub])=>`<div class="kpi"><div class="l">${a}</div><div class="v">${v}</div><div class="s">${sub}</div></div>`).join('');
   $('fatGraf').innerHTML=grafFatDia(ym);$('fatDow').innerHTML=s.n?grafDow(ym):'<div class="empty">Lance alguns dias para ver as médias por dia da semana.</div>';
-  $('fatTabela').innerHTML='<tr><th>Data</th><th class="r">Faturamento (R$)</th><th class="r">Pedidos</th><th class="r">Ticket médio</th><th>Observação</th></tr>'+
-    diasMes(ym).map(d=>{const x=db.fatDia[d]||{},t=totDia(x),dw=dowDe(d),fut=d>hj;
-      return `<tr class="${dw===0||dw===6?'fds':''} ${fut?'fut':''}"><td><b>${d.slice(8)}/${d.slice(5,7)}</b> <span class="muted">${DOW[dw]}</span>${d===hj?' <span class="st ap">hoje</span>':''}</td>
+  /* com o faturamento automático ligado, os dias aparecem como texto (vêm do Cardápio Web) e o ✎ abre um dia;
+     "Editar o mês todo" volta para a tabela de digitação (Enter desce para o próximo dia). Dias futuros só na edição. */
+  const autoLig=(parent.__gestaoCfg||{}).faturamento_automatico!==false, leitura=autoLig&&!FAT_EDITAR_TUDO;
+  $('fatModo').innerHTML=autoLig?`<span class="muted">${leitura?'Os dias vêm sozinhos do Cardápio Web. Para corrigir um dia, clique em ✎.':'Editando o mês todo: Enter desce para o próximo dia.'}</span> <button class="btn sm sec" onclick="FAT_EDITAR_TUDO=!FAT_EDITAR_TUDO;FAT_DIA=null;renderFat()">${leitura?'Editar o mês todo':'✓ Pronto'}</button>`:'';
+  $('fatTabela').innerHTML='<tr><th>Data</th><th class="r">Faturamento (R$)</th><th class="r">Pedidos</th><th class="r">Ticket médio</th><th>Observação</th>'+(leitura?'<th></th>':'')+'</tr>'+
+    diasMes(ym).filter(d=>!leitura||d<=hj).map(d=>{const x=db.fatDia[d]||{},t=totDia(x),dw=dowDe(d),fut=d>hj;
+      if(leitura&&FAT_DIA!==d)return `<tr class="${dw===0||dw===6?'fds':''}"><td><b>${d.slice(8)}/${d.slice(5,7)}</b> <span class="muted">${DOW[dw]}</span>${d===hj?' <span class="st ap">hoje</span>':''}</td>
+       <td class="r"><b>${x.valor!=null?R(x.valor):'<span class="muted">—</span>'}</b>${x.auto?' <span class="fat-cw" title="Preenchido pelo Cardápio Web">Cardápio Web</span>':''}</td>
+       <td class="r">${x.pedidos!=null?fmtN(x.pedidos):''}</td><td class="r muted">${x.pedidos>0&&t?R(t/x.pedidos):''}</td>
+       <td class="muted">${esc(x.obs||'')}</td><td class="r"><button class="icon" onclick="FAT_DIA='${d}';renderFat();setTimeout(()=>{const e=$('fd_valor_${d}');if(e)e.focus()},30)" title="Corrigir este dia">✎</button></td></tr>`;
+      return `<tr class="${dw===0||dw===6?'fds':''} ${fut?'fut':''} ${leitura?'fat-editando':''}"><td><b>${d.slice(8)}/${d.slice(5,7)}</b> <span class="muted">${DOW[dw]}</span>${d===hj?' <span class="st ap">hoje</span>':''}</td>
        <td class="r"><input class="fin" style="width:120px;font-weight:600" id="fd_valor_${d}" inputmode="decimal" value="${x.valor!=null?fmtV(x.valor):''}" onchange="setFD('${d}','valor',this.value)" onkeydown="fatKey(event,'${d}','valor')"></td>
        <td class="r"><input class="fin" style="width:70px" id="fd_pedidos_${d}" inputmode="numeric" value="${x.pedidos!=null?x.pedidos:''}" onchange="setFD('${d}','pedidos',this.value)" onkeydown="fatKey(event,'${d}','pedidos')"></td>
        <td class="r muted">${x.pedidos>0&&t?R(t/x.pedidos):''}</td>
-       <td><input class="fin" style="width:100%;min-width:140px;text-align:left" id="fd_obs_${d}" value="${esc(x.obs||'')}" onchange="setFD('${d}','obs',this.value)" onkeydown="fatKey(event,'${d}','obs')"></td></tr>`}).join('')+
-    `<tr class="tot"><td><b>Total</b></td><td class="r"><b>${R(s.tot)}</b></td><td class="r"><b>${s.ped?fmtN(s.ped):''}</b></td><td class="r">${isFinite(s.tk)?R(s.tk):''}</td><td></td></tr>`;
-  const fm=Object.keys(db.faturamento).sort().reverse();
+       <td><input class="fin" style="width:100%;min-width:140px;text-align:left" id="fd_obs_${d}" value="${esc(x.obs||'')}" onchange="setFD('${d}','obs',this.value)" onkeydown="fatKey(event,'${d}','obs')"></td>${leitura?`<td class="r"><button class="icon" onclick="FAT_DIA=null;renderFat()">✓ Pronto</button></td>`:''}</tr>`}).join('')+
+    `<tr class="tot"><td><b>Total</b></td><td class="r"><b>${R(s.tot)}</b></td><td class="r"><b>${s.ped?fmtN(s.ped):''}</b></td><td class="r">${isFinite(s.tk)?R(s.tk):''}</td><td></td>${leitura?'<td></td>':''}</tr>`;
+  const fmTodos=Object.keys(db.faturamento).sort().reverse(),fm=FAT_MESES_TODOS?fmTodos:fmTodos.slice(0,6);
   $('fatLista').innerHTML=fm.length?'<table><tr><th>Mês</th><th class="r">Faturamento</th><th>Origem</th><th></th></tr>'+fm.map(m=>`<tr><td><a href="#" onclick="event.preventDefault();fatMesVer='${m}';renderFat();window.scrollTo({top:0})">${fmtMesL(m)}</a></td><td class="r"><b>${R(db.faturamento[m])}</b></td><td class="muted">${db.fatAuto&&db.fatAuto[m]?`soma de ${lancFat(m).length} dia(s)`:'valor do mês'}</td><td class="r">${db.fatAuto&&db.fatAuto[m]?'':`<button class="icon" onclick="$('fatMes').value='${m}';$('fatValor').value='${db.faturamento[m].toFixed(2).replace('.',',')}';$('fatValor').focus()">Editar</button><button class="icon del" onclick="removerFat('${m}')">Remover</button>`}</td></tr>`).join('')+'</table>':'<div class="empty">Nenhum faturamento informado ainda.</div>';
+  if(fmTodos.length>6)$('fatLista').insertAdjacentHTML('beforeend',`<button class="btn sm sec" style="margin-top:8px" onclick="FAT_MESES_TODOS=!FAT_MESES_TODOS;renderFat()">${FAT_MESES_TODOS?'Mostrar só os 6 últimos':'Ver todos os '+fmTodos.length+' meses'}</button>`);
   if(!$('fatMes').value)$('fatMes').value=mesAtual();
 }
+var FAT_EDITAR_TUDO=false,FAT_DIA=null,FAT_MESES_TODOS=false;
 function exportarFatExcel(){const ds=Object.keys(db.fatDia).filter(d=>totDia(db.fatDia[d])>0||db.fatDia[d].pedidos).sort();if(!ds.length)return toast('Nenhum dia lançado');
   baixar(`faturamento_diario_${carimbo()}.xlsx`,planilha('Faturamento',['Data','Dia da semana','Faturamento (R$)','Pedidos','Ticket médio (R$)','Observação'],['d','s','n','q','n','s'],ds.map(d=>{const x=db.fatDia[d];return[d,DOWL[dowDe(d)],totDia(x),x.pedidos??'',x.pedidos>0?Math.round(totDia(x)/x.pedidos*100)/100:'',x.obs||'']}),2,[12,14,16,10,16,40]));toast('Excel exportado para a pasta Downloads')}
 
