@@ -68,10 +68,31 @@ def _baixar(url, timeout=20, cab=None):
         return r.read()
 
 
-def _ultimo_commit(repo):
-    """sha do último commit do ramo (consulta leve à API do GitHub: 60 por hora sem login)."""
-    return _baixar("https://api.github.com/repos/%s/commits/%s" % (repo, RAMO), timeout=10,
-                   cab={"Accept": "application/vnd.github.sha"}).decode("ascii").strip()
+API = os.environ.get("PIZZARIA_GITHUB_API", "https://api.github.com")  # trocar só em testes
+
+
+def _ultimo_commit(repo, est):
+    """sha do último commit do ramo (consulta leve à API do GitHub: 60 por hora sem login).
+    Manda a marca (ETag) da última resposta: quando nada mudou o GitHub responde 304, que não conta
+    no limite de 60 por hora. Assim a verificação a cada 2 minutos quase não gasta o limite."""
+    cab = {"Accept": "application/vnd.github.sha"}
+    if est.get("etag") and est.get("sha") and est.get("sha") != RAMO:
+        cab["If-None-Match"] = est["etag"]
+    h = {"User-Agent": "painel-pizzaria-atualizador"}
+    h.update(cab)
+    req = urllib.request.Request("%s/repos/%s/commits/%s" % (API, repo, RAMO), headers=h)
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            sha = r.read().decode("ascii").strip()
+            etag = r.headers.get("ETag") or ""
+    except urllib.error.HTTPError as e:
+        if e.code == 304:
+            return est["sha"]  # nada mudou (e não gastou o limite)
+        raise
+    if etag != est.get("etag"):
+        est["etag"] = etag
+        _gravar_json(ESTADO, est)
+    return sha
 
 
 def verificar(repo, log=print, forcar=False):
@@ -86,7 +107,7 @@ def verificar(repo, log=print, forcar=False):
             base = custom.rstrip("/")
         else:
             try:
-                sha = _ultimo_commit(repo)
+                sha = _ultimo_commit(repo, est)
             except urllib.error.HTTPError as e:
                 if e.code == 404:
                     return False  # repositório sem nada publicado
