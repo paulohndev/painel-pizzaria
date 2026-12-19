@@ -493,6 +493,11 @@ MENSAGENS › ENVIAR FUNCIONA SEM O ENVIO AUTOMÁTICO (v2.32.0)
 - Em "Quem vai receber" fica à vista a lista de origem; os outros filtros estão em "Mais filtros".
 - As regras de frequência abrem em "Ver e ajustar". No celular, a revisão vira cartões.
 
+CELULAR COM BARRA EMBAIXO (v2.33.0)
+- No celular, a barra lateral sai da frente e a página usa a tela toda. Embaixo fica uma barra
+  com Hoje, Clientes, Mensagens, Números e Menu. "Menu" abre a barra completa por cima da página;
+  escolher uma página ou tocar fora fecha. No computador nada muda.
+
 VIGIA E ALERTAS EM TEMPO REAL
 -----------------------------
 Dê dois cliques UMA VEZ em "Ligar vigia e alertas (Windows).bat".
