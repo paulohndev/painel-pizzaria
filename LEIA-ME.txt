@@ -509,6 +509,12 @@ ITENS E LOCAIS: LISTA OU DETALHE (v2.35.0)
   lista, com "Voltar para a lista" (volta para o mesmo ponto). Antes ele ficava embaixo de tudo.
 - A lista de itens mostra os 24 primeiros e "Mostrar todos". No celular, o detalhe cabe na tela.
 
+DASHBOARD DAS DESPESAS SEM QUADROS VAZIOS (v2.36.0)
+- Num período sem nenhuma despesa lançada, aparece um aviso só ("Nenhuma despesa lançada neste
+  período", com "Lançar despesa" e "Ver o mês passado") no lugar de vários quadros vazios.
+- O Resultado do período não mostra mais margem de 100% quando não há despesas: fica "falta
+  lançar as despesas".
+
 VIGIA E ALERTAS EM TEMPO REAL
 -----------------------------
 Dê dois cliques UMA VEZ em "Ligar vigia e alertas (Windows).bat".
