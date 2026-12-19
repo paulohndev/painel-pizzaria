@@ -341,7 +341,7 @@ class Vigia:
         wh = ESTADO.get("wh")
         D["envio_cfg"] = {"ativo": bool(wh and wh.ativo), "nome": wh.nome() if wh else "", "regras": regras,
                           "perfis": [[k, n, x] for k, n, x in E.PERFIS]}
-        html = P.html_painel(D)
+        html = G.enxugar(P.html_painel(D))  # logo e fontes vão por /r/ (o navegador guarda)
         html_gz = gzip.compress(html.encode("utf-8"), 5)  # comprimido uma vez só, servido para todo mundo
         with ESTADO["trava"]:
             ESTADO["html"], ESTADO["html_gz"], ESTADO["alertas"], ESTADO["gerado_em"] = html, html_gz, ativos, D["gerado_em"]
@@ -542,7 +542,7 @@ class Painel(BaseHTTPRequestHandler):
     def _aceita_gzip(self):
         return "gzip" in (self.headers.get("Accept-Encoding") or "").lower()
 
-    def _bytes(self, b, tipo, code=200, extra=None, gz=None):
+    def _bytes(self, b, tipo, code=200, extra=None, gz=None, cache="no-store"):
         """Envia a resposta; texto grande vai comprimido (o painel cai de ~9 MB para ~1,5 MB)."""
         comprimir = self._aceita_gzip() and (gz is not None or (len(b) > 2048 and tipo.split("/")[0] in ("text", "application")
                                                                 and "pdf" not in tipo and "octet" not in tipo))
@@ -551,7 +551,7 @@ class Painel(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type", tipo)
         self.send_header("Content-Length", str(len(b)))
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", cache)
         if comprimir:
             self.send_header("Content-Encoding", "gzip")
             self.send_header("Vary", "Accept-Encoding")
@@ -601,7 +601,13 @@ class Painel(BaseHTTPRequestHandler):
         cfg = ESTADO["vigia"].cfg
         try:
             if u.path == "/api/gestao/arq":
-                G.gravar(cfg, app, rel, corpo)
+                base = self.headers.get("X-Base-Mtime")
+                try:
+                    base = int(base) if base not in (None, "") else None
+                except ValueError:
+                    base = None
+                mt = G.gravar(cfg, app, rel, corpo, base)
+                return self._json({"ok": True, "mtime": mt})
             elif u.path == "/api/gestao/pasta":
                 G.criar_pasta(cfg, app, rel)
             elif u.path == "/api/gestao/apagar":
@@ -610,6 +616,8 @@ class Painel(BaseHTTPRequestHandler):
                 return self._json({"erro": "não encontrado"}, 404)
             return self._json({"ok": True})
         except G.ErroGestao as e:
+            if e.codigo == 409:
+                log("Gestão: %s/%s mudou em outra janela; esta não gravou por cima" % (app, rel))
             return self._json({"erro": str(e)}, e.codigo)
         except OSError as e:
             log("Gestão: erro ao gravar %s/%s (%s)" % (app, rel, e))
@@ -630,6 +638,20 @@ class Painel(BaseHTTPRequestHandler):
                 return self._redir("/painel")
         if u.path.startswith("/api/gestao/"):
             return self._gestao_get(u)
+        if u.path.startswith("/app/"):
+            try:
+                return self._bytes(G.app_html(u.path[5:]).encode("utf-8"), "text/html; charset=utf-8")
+            except G.ErroGestao as e:
+                return self._json({"erro": str(e)}, e.codigo)
+            except OSError as e:
+                log("Gestão: não consegui abrir o app %s (%s)" % (u.path[5:], e))
+                return self._json({"erro": "erro ao ler"}, 500)
+        if u.path.startswith("/r/"):
+            r = G.recurso(u.path[3:])
+            if r is None:
+                return self._json({"erro": "não encontrado"}, 404)
+            # o nome muda se o conteúdo mudar: o navegador pode guardar para sempre
+            return self._bytes(r[1], r[0], cache="public, max-age=31536000, immutable")
         if u.path == "/painel":
             with ESTADO["trava"]:
                 html, gz = ESTADO["html"], ESTADO.get("html_gz")

@@ -219,15 +219,41 @@ const junta=(a,b)=>a?a+'/'+b:b;
 function erro(nome,msg){const e=new Error(msg||nome);e.name=nome;return e}
 async function info(app,p){const r=await fetch('/api/gestao/info?'+q(app,p),{cache:'no-store'});if(!r.ok)throw erro('NotAllowedError','sistema fora do ar');return r.json()}
 
+/* Proteção contra uma janela apagar o que outra salvou: para cada arquivo, guarda o "carimbo" (mtime) da última
+   versão que ESTA janela leu ou gravou. Ao gravar, manda o carimbo; se o arquivo mudou desde então (outra janela,
+   outro navegador ou outro aparelho salvou), o sistema recusa. Aí o que esta janela tinha vai para uma cópia de
+   conflito (nada se perde) e aparece o aviso para recarregar. */
+const BASE={},FILA={};
+/* abas do MESMO navegador já ficam em dia entre si (dividem os dados guardados no navegador): uma conta para a
+   outra quando grava, e o carimbo anda junto. Só outro navegador ou outro aparelho cai na proteção. */
+let CANAL=null;try{CANAL=new BroadcastChannel('maria_gravacoes');CANAL.onmessage=e=>{const m=e.data||{};if(m.k&&m.mt)BASE[m.k]=m.mt}}catch(e){}
+const CHAVE_DO_ARQ={'despesas-maria-dados.json':'maria_despesas_v1','anotacoes-maria-dados.json':'maria_notas_v1',
+  'fichas-maria-dados.json':'maria_fichas_v1','equipe-maria-dados.json':'maria_equipe_v1'};
+const NOME_DO_ARQ={'despesas-maria-dados.json':'Despesas','anotacoes-maria-dados.json':'Anotações','fichas-maria-dados.json':'Fichas técnicas','equipe-maria-dados.json':'Equipe e folha'};
+async function conflito(a,c,blob){const nome=c.split('/').pop(),pr=CHAVE_DO_ARQ[nome];
+  let copia='';
+  if(pr){const d=new Date(),z=n=>String(n).padStart(2,'0');
+    copia='copias-diarias/conflito_'+nome.replace('.json','')+'_'+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'-'+z(d.getHours())+z(d.getMinutes())+z(d.getSeconds())+'.json';
+    try{await fetch('/api/gestao/arq?'+q(a,copia),{method:'POST',headers:Object.assign({'Content-Type':'application/octet-stream'},H),body:blob})}catch(e){copia=''}
+    try{localStorage.setItem('maria_conflito_'+pr,'1')}catch(e){}}
+  try{window.mariaAvisoConflito&&window.mariaAvisoConflito(NOME_DO_ARQ[nome]||nome,copia?NOMES[a]+'\\'+copia.replace('/','\\'):'')}catch(e){}}
 class Arquivo{
   constructor(app,cam,nome){this.kind='file';this.name=nome;this._a=app;this._c=cam}
   async getFile(){const r=await fetch('/api/gestao/arq?'+q(this._a,this._c),{cache:'no-store'});
     if(r.status===404)throw erro('NotFoundError','arquivo não encontrado');if(!r.ok)throw erro('NotAllowedError','sistema fora do ar');
-    const b=await r.blob();return new File([b],this.name,{type:b.type,lastModified:+(r.headers.get('X-Mtime')||Date.now())})}
-  async createWritable(){const partes=[],a=this._a,c=this._c;
+    const mt=+(r.headers.get('X-Mtime')||0);if(mt)BASE[this._a+'|'+this._c]=mt;
+    const b=await r.blob();return new File([b],this.name,{type:b.type,lastModified:mt||Date.now()})}
+  async createWritable(){const partes=[],a=this._a,c=this._c,k=a+'|'+c;
     return{write:async d=>{partes.push(d&&typeof d==='object'&&d.type==='write'?d.data:d)},seek:async()=>{},truncate:async()=>{},abort:async()=>{partes.length=0},
-      close:async()=>{const r=await fetch('/api/gestao/arq?'+q(a,c),{method:'POST',headers:Object.assign({'Content-Type':'application/octet-stream'},H),body:new Blob(partes)});
-        if(!r.ok)throw erro(r.status===403?'NotAllowedError':'InvalidStateError','não consegui salvar ('+r.status+')')}}}
+      close:()=>{const blob=new Blob(partes);
+        /* uma gravação por vez em cada arquivo, para o carimbo nunca ficar para trás */
+        const vez=(FILA[k]||Promise.resolve()).catch(()=>{}).then(async()=>{
+          const cab=Object.assign({'Content-Type':'application/octet-stream'},H);if(BASE[k])cab['X-Base-Mtime']=String(BASE[k]);
+          const r=await fetch('/api/gestao/arq?'+q(a,c),{method:'POST',headers:cab,body:blob});
+          if(r.status===409){await conflito(a,c,blob);throw erro('InvalidStateError','os dados mudaram em outra janela; recarregue a página')}
+          if(!r.ok)throw erro(r.status===403?'NotAllowedError':'InvalidStateError','não consegui salvar ('+r.status+')');
+          try{const j=await r.json();if(j.mtime){BASE[k]=j.mtime;if(CANAL)CANAL.postMessage({k,mt:j.mtime})}}catch(e){}});
+        FILA[k]=vez;return vez}}}
   async queryPermission(){return 'granted'} async requestPermission(){return 'granted'}
   async isSameEntry(o){return !!o&&o._a===this._a&&o._c===this._c}
 }
@@ -256,9 +282,13 @@ const CHAVES={despesas:'maria_despesas_v1',fichas:'maria_fichas_v1',equipe:'mari
 try{
   const x=new XMLHttpRequest();x.open('GET','/api/gestao/dados',false);x.send();
   if(x.status===200){const d=JSON.parse(x.responseText);
+    const ARQ_DE={despesas:'despesas-maria-dados.json',fichas:'fichas-maria-dados.json',equipe:'equipe-maria-dados.json',notas:'anotacoes-maria-dados.json'};
+    for(const n in (d._mtimes||{}))BASE[POR_ARQ[n]+'|'+n]=d._mtimes[n];
     for(const k in CHAVES){const arq=d[k];if(!arq||!arq.dados)continue;let loc=null;try{loc=JSON.parse(localStorage.getItem(CHAVES[k])||'null')}catch(e){}
       const ta=+arq.dados._salvoEm||Date.parse(arq.salvoEm||'')||1,tl=loc?(+loc._salvoEm||0):-1;
-      if(!loc||ta>tl){if(!arq.dados._salvoEm)arq.dados._salvoEm=ta;try{localStorage.setItem(CHAVES[k],JSON.stringify(arq.dados))}catch(e){}}}
+      /* depois de um conflito, a versão da pasta é a certa (a desta janela foi guardada na cópia de conflito) */
+      let conf=false;try{conf=localStorage.getItem('maria_conflito_'+CHAVES[k])==='1';localStorage.removeItem('maria_conflito_'+CHAVES[k])}catch(e){}
+      if(!loc||ta>tl||conf){if(!arq.dados._salvoEm||conf)arq.dados._salvoEm=Math.max(ta,conf?Date.now():0);try{localStorage.setItem(CHAVES[k],JSON.stringify(arq.dados))}catch(e){}}}
     window.__gestaoCfg=d.cfg||{}}
 }catch(e){console.warn('Gestão: não consegui ler a pasta de dados',e)}
 })();
@@ -572,8 +602,14 @@ function frame(k){
     if(k==='painel')atualizarPainel();
     if(k==='painel'||k==='fichas')renderTudo();
   });
+  const pronto=h=>{f.srcdoc=h.replace('<!--MARIA-FONTES-->','<style>'+FONTES+'</style>')};
   if(APPS[k].src)f.src=APPS[k].src+(k==='vendas'&&VENDAS_HASH?VENDAS_HASH:'');
-  else f.srcdoc=APPS[k].html.replace('<!--MARIA-FONTES-->','<style>'+FONTES+'</style>');
+  else if(APPS[k].html)pronto(APPS[k].html);
+  else{ /* cada app só é baixado quando é aberto pela primeira vez (a página inicial fica bem mais leve) */
+    $('carregando').style.display='';
+    fetch(APPS[k].arq,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.text()})
+      .then(h=>{APPS[k].html=h;pronto(h)})
+      .catch(()=>{f.srcdoc='<p style="font:15px Segoe UI,system-ui,sans-serif;padding:40px;color:#2a1212">Não consegui abrir '+esc(APPS[k].nome)+'. O sistema pode estar religando: recarregue a página em alguns segundos.</p>'})}
   $('palco').appendChild(f);frames[k]=f;return f;
 }
 function abrir(k,tab){
@@ -687,6 +723,11 @@ document.getElementById('iaFab').onclick=()=>mariaIA();
   function mostrar(html,cor){bar.innerHTML=html;bar.style.background=cor||'#2a1212';bar.style.display='flex'}
   function esconder(){bar.style.display='none'}
   window.mariaRecarregar=()=>location.reload();
+  window.mariaAvisoConflito=(nome,copia)=>{
+    mostrar('⚠ Os dados de '+esc(nome)+' foram mudados em outra janela ou aparelho. Para não apagar nada, esta janela não salvou por cima'+
+      (copia?' (o que ela tinha ficou guardado em Database\\'+esc(copia)+')':'')+'. Recarregue para ver a versão mais nova. '+
+      '<button style="border:0;border-radius:8px;padding:6px 12px;background:#ffa100;color:#2a1212;font-weight:700;cursor:pointer">Recarregar</button>','#b3261e');
+    bar.querySelector('button').onclick=()=>location.reload()};
   function digitando(){for(const k in frames){try{const a=frames[k].contentDocument&&frames[k].contentDocument.activeElement;
     if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return true}catch(e){}}const a=document.activeElement;return !!a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)}
   function talvezRecarregar(){if(pendente&&Date.now()-ultMexida>45000&&!digitando())location.reload()}

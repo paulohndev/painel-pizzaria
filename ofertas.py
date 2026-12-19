@@ -8,8 +8,7 @@ from collections import Counter, defaultdict
 from datetime import datetime, timedelta
 from statistics import median
 
-DIAS = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]   # weekday() do Python
-DIAS_JS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"]
+from comum import DIAS, DIAS_JS  # noqa: E402,F401  (weekday() do Python / getDay() do navegador)
 
 RE_BEBIDA = re.compile(r"coca|guaran|fanta|antar|refri|suco|água|agua|sprite|kuat|cerveja|pepsi|soda|\bks\b|lata|\b[12],?5?\s?l\b|\b1l\b|2l\b", re.I)
 RE_SOBREMESA = re.compile(r"pudim|mousse|brownie|sorvete|palha|sobremesa|doce de|bolo|petit|pa[cç]oca", re.I)

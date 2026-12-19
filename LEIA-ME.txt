@@ -434,6 +434,18 @@ SISTEMA QUE CUIDA DE SI MESMO (v2.26.0)
   (cache) nas voltas seguintes.
 - O favorito de um cliente que pede dois sabores na mesma quantidade não troca mais a cada
   recálculo (empate decidido sempre do mesmo jeito).
+- Gestão abre bem mais leve: a página inicial caiu de ~1,8 MB para ~26 KB. Cada app (Painel
+  geral, Despesas, Fichas, Equipe) só é baixado quando você abre, e o logo e as fontes vão uma
+  vez só (o navegador guarda).
+- Proteção contra uma janela apagar o que outra salvou: se os dados mudaram em outro
+  navegador ou aparelho desde que esta janela leu, ela NÃO grava por cima. O que ela tinha vai
+  para Database\<pasta>\copias-diarias\conflito_<arquivo>_<data-hora>.json (nada se perde) e
+  aparece o aviso para recarregar. Abas do mesmo navegador continuam em dia entre si, sem aviso.
+- Painel geral: o "falta pagar" da folha agora considera o pagamento em duas partes (5º dia útil
+  e dia 20), igual à Equipe e folha. Antes, com o 5º dia útil pago e o dia 20 em aberto, ele
+  mostrava o líquido inteiro como pendente.
+- A Zoe não vê mais telefones escritos nas observações do pedido ou na referência do endereço
+  (a menos que [ia] dados_pessoais = sim).
 
 VIGIA E ALERTAS EM TEMPO REAL
 -----------------------------

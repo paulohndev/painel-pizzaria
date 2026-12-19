@@ -18,20 +18,14 @@ from statistics import median
 import pizzaria as P
 import ofertas as OF
 from ia import ErroIA
+from comum import DIAS, primeiro_nome  # noqa: F401  (DIAS: weekday() do Python)
 
-DIAS = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]  # weekday() do Python
 CASA = ("Pizzaria Mariá, em Recife: no almoço funciona como restaurante (quentinhas, pratos feitos, feijoada etc.) "
         "e à noite como pizzaria. Pedidos chegam pelo app próprio (cardápio digital), WhatsApp, iFood e 99Food.")
 
 
 def _grupo(canal_id):
     return {"ifood": "iFood", "food99": "99Food"}.get(canal_id, "próprio")
-
-
-def primeiro_nome(nome):
-    p = (nome or "").strip().split()
-    n = p[0] if p else ""
-    return n[:1].upper() + n[1:].lower() if n else ""
 
 
 # ------------------------------------------------------------------ contexto do cliente
@@ -560,6 +554,16 @@ def limpar_pessoais(obj, liberar):
     return obj
 
 
+_RE_TEL = re.compile(r"(?:\+?55[\s.-]?)?(?:\(?\d{2}\)?[\s.-]?)?9?\d{4}[\s.-]?\d{4}\b")
+
+
+def tirar_telefones(txt):
+    """'ligar 81 99999-1234 ao chegar' -> 'ligar (telefone oculto) ao chegar'."""
+    if not txt or not isinstance(txt, str):
+        return txt
+    return _RE_TEL.sub("(telefone oculto)", txt)
+
+
 def montar_analise(db, D, versao, liberar=False, extras=None):
     """Base completa (somente leitura) para a IA consultar, com tudo que a API do Cardápio Web devolve dos pedidos,
     clientes, avaliações, loja, cupons e cardápio. Refeita quando os dados mudam (no máximo a cada 10 min)."""
@@ -613,6 +617,8 @@ CREATE TABLE cadastro_loja (tipo TEXT, json TEXT);
                 if p[6] >= 0:
                     a["b"][D["bairros"][p[6]]] += 1
         oc = lambda v: v if liberar else (None if v in (None, "") else "(oculto)")
+        # observações e referência do endereço são texto livre: às vezes o cliente escreve um telefone ali
+        sem_tel = (lambda v: v) if liberar else tirar_telefones
         nomes_pag = {}
         lote = {"pedidos": [], "itens": [], "opcoes": [], "descontos": [], "pagamentos": []}
 
@@ -649,16 +655,16 @@ CREATE TABLE cadastro_loja (tipo TEXT, json TEXT);
                 1 if any((x.get("payment_type") or "") == "online" for x in pags) else (0 if pags else None),
                 next((x.get("change_for") for x in pags if x.get("change_for")), None),
                 dj.get("delivered_by"), dj.get("driver_id"), dj.get("driver_fee"), dj.get("estimated_time"),
-                dj.get("customer_origin"), dj.get("observation"), dj.get("internal_observation"),
+                dj.get("customer_origin"), sem_tel(dj.get("observation")), sem_tel(dj.get("internal_observation")),
                 p[5] if p[5] >= 0 else None, cust.get("name"), oc(cust.get("phone")), end.get("street"), oc(end.get("number")),
-                oc(end.get("complement")), end.get("reference"), end.get("neighborhood"), end.get("city"), i["pm"] or None, atual))
+                oc(end.get("complement")), sem_tel(end.get("reference")), end.get("neighborhood"), end.get("city"), i["pm"] or None, atual))
             vistos.add(pid)
             for it in dj.get("items") or []:
                 ops = it.get("options") or []
                 nome = (it.get("name") or "").strip()
                 lote["itens"].append((pid, p[0], i["turno"], i["grupo"], nome, it.get("kind"), it.get("quantity") or 1, it.get("unit_price"),
                                       it.get("total_price"), ", ".join((o.get("name") or "").strip() for o in ops if o.get("name")) or None,
-                                      it.get("observation"), it.get("status"), p[7]))
+                                      sem_tel(it.get("observation")), it.get("status"), p[7]))
                 for o in ops:
                     lote["opcoes"].append((pid, p[0], i["turno"], nome, (o.get("option_group_name") or "").strip() or None,
                                            (o.get("name") or "").strip(), (o.get("quantity") or 1) * (it.get("quantity") or 1), o.get("unit_price")))

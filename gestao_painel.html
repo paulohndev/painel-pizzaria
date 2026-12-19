@@ -702,7 +702,7 @@ function calc(f,l,ym){
   r.totProv=r.prov.reduce((a,x)=>a+x[1],0);r.totDesc=r.desc.reduce((a,x)=>a+x[1],0);r.liq=r.totProv-r.totDesc;r.jaPago=r.jaPago||0;r.saldo=r.liq-r.jaPago;r.vh=vh;r.consumo=cons;r.noturno=r.noturno||0;return r;
 }
 function totaisMes(ym){const fs=funcsDoMes(ym);let t={prov:0,desc:0,liq:0,noturno:0,consumo:0,n:fs.length,pagos:0,jaPago:0,saldo:0,porV:{clt:0,diarista:0,motoboy:0}};
-  fs.forEach(f0=>{const{l:_l,f}=fDe(ym,f0),r=calc(f,lanc(ym,f.id));t.prov+=r.totProv;t.desc+=r.totDesc;t.liq+=r.liq;t.jaPago+=r.jaPago;t.saldo+=lanc(ym,f.id).pago?0:r.saldo;t.noturno+=r.noturno;t.consumo+=r.consumo;t.porV[f.vinculo]=(t.porV[f.vinculo]||0)+r.liq;if(lanc(ym,f.id).pago)t.pagos++});return t}
+  fs.forEach(f0=>{const{l:_l,f}=fDe(ym,f0),r=calc(f,lanc(ym,f.id));t.prov+=r.totProv;t.desc+=r.totDesc;t.liq+=r.liq;t.jaPago+=r.jaPago;t.saldo+=saldoAberto(f,lanc(ym,f.id),r);t.noturno+=r.noturno;t.consumo+=r.consumo;t.porV[f.vinculo]=(t.porV[f.vinculo]||0)+r.liq;if(lanc(ym,f.id).pago)t.pagos++});return t}
 
 
 const desligado=f=>!!f.demissao&&f.demissao<=hoje();
@@ -849,7 +849,12 @@ function htmlExpCad(f){if(f.vinculo!=='clt')return '';const e=f.experiencia||{ti
 
 function fDe(ym,f){const l=lanc(ym,f.id);return{l,f:db.folhas[ym].status==='fechada'&&l._func?l._func:f}}
 let db=normalizar(__D);
-return{db,funcsDoMes,fDe,calc,lanc,resumoFerias,alertasExp,clt13,calc13,prazos13,desligado,expInfo,VINC};
+/* falta pagar do mês, igual à Equipe e folha (v2.25): CLT recebe em duas partes (5º dia útil e dia 20) e cada parte pode já estar paga */
+function dia5De(f,l){if(l&&l.dia5!=null&&l.dia5!=='')return{v:+l.dia5,origem:'mes'};if(f&&f.dia5!=null&&f.dia5!=='')return{v:+f.dia5,origem:'cad'};return{v:null,origem:''}}
+function saldoAberto(f,l,r){if(!f||f.vinculo!=='clt')return l&&l.pago?0:(r.saldo||0);const d5=dia5De(f,l||{});
+  const liq=Math.round((r.liq||0)*100)/100,p1=d5.v!=null?Math.round(d5.v*100)/100:0,p2=Math.round((liq-p1)*100)/100;
+  return (l&&l.p1pago?0:p1)+(l&&l.p2pago?0:p2)}
+return{saldoAberto,db,funcsDoMes,fDe,calc,lanc,resumoFerias,alertasExp,clt13,calc13,prazos13,desligado,expInfo,VINC};
 }
 function makeFI(__D){
 
@@ -1005,7 +1010,7 @@ function mesDesp(ym){const D=S.desp&&S.desp.dados,r={ls:[],porCat:{},tot:0,cmv:0
   r.tot=soma(r.ls.map(x=>x.valor));r.cmv=soma(r.ls.filter(x=>CMV_CATS.includes(x.categoria)).map(x=>x.valor));r.folhaDesp=r.porCat[FOLHA_CAT]||0;
   const f=(D.faturamento||{})[ym];r.fat=f>0?f:NaN;return r}
 function mesFolha(ym){if(!EQ||!EQ.db.folhas[ym])return null;const t={prov:0,liq:0,saldo:0,noturno:0,n:0,porV:{clt:0,diarista:0,motoboy:0},nV:{clt:0,diarista:0,motoboy:0},status:EQ.db.folhas[ym].status};
-  EQ.funcsDoMes(ym).forEach(f0=>{const{l,f}=EQ.fDe(ym,f0),r=EQ.calc(f,l,ym);if(!(r.totProv>0))return;t.n++;t.prov+=r.totProv;t.liq+=r.liq;t.noturno+=r.noturno||0;if(!l.pago)t.saldo+=r.saldo||0;
+  EQ.funcsDoMes(ym).forEach(f0=>{const{l,f}=EQ.fDe(ym,f0),r=EQ.calc(f,l,ym);if(!(r.totProv>0))return;t.n++;t.prov+=r.totProv;t.liq+=r.liq;t.noturno+=r.noturno||0;t.saldo+=EQ.saldoAberto(f,l,r);
     const v=f.vinculo in t.porV?f.vinculo:'clt';t.porV[v]+=r.totProv;t.nV[v]++});return t}
 function mes(ym){const d=mesDesp(ym),fo=mesFolha(ym),usaEq=!!(fo&&fo.prov>0);
   const pessoal=(usaEq?fo.prov:0)+d.folhaDesp,custos=d.tot+(usaEq?fo.prov:0),fat=d.fat,outras=Math.max(0,custos-d.cmv-pessoal);

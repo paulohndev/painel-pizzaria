@@ -20,17 +20,13 @@ from collections import Counter
 from datetime import datetime, timedelta
 from statistics import median
 
-DIAS_JS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"]
+from comum import DIAS_JS, primeiro_nome as _primeiro_nome  # noqa: E402
+
 STATUS_ABERTO = {"waiting_confirmation", "pending_payment", "pending_online_payment", "scheduled_confirmed", "confirmed"}
 
 
 def _pd(s):
     return datetime.strptime(s[:16], "%Y-%m-%d %H:%M")
-
-
-def _primeiro_nome(nome):
-    p = (nome or "").strip().split()
-    return p[0].capitalize() if p else ""
 
 
 def gerar(D, contatos=None, agora=None, limites=None):

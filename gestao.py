@@ -75,7 +75,14 @@ def ler(cfg, app, rel):
         return f.read(), int(os.path.getmtime(c) * 1000)
 
 
-def gravar(cfg, app, rel, dados):
+def _mtime(c):
+    return int(os.path.getmtime(c) * 1000)
+
+
+def gravar(cfg, app, rel, dados, base=None):
+    """Grava o arquivo. base = mtime (ms) que quem está gravando leu por último: se o arquivo mudou
+    desde então (outra janela ou outro aparelho salvou), recusa com 409 para não apagar o que o outro fez.
+    Devolve o mtime novo."""
     if len(dados) > LIMITE:
         raise ErroGestao("arquivo grande demais", 413)
     c = caminho(cfg, app, rel)
@@ -87,6 +94,8 @@ def gravar(cfg, app, rel, dados):
         except ValueError:
             raise ErroGestao("conteúdo inválido", 400)
     with TRAVA:
+        if base is not None and os.path.isfile(c) and _mtime(c) != base:
+            raise ErroGestao("conflito", 409)
         os.makedirs(os.path.dirname(c), exist_ok=True)
         tmp = c + ".gravando"
         with open(tmp, "wb") as f:
@@ -94,6 +103,7 @@ def gravar(cfg, app, rel, dados):
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp, c)
+        return _mtime(c)
 
 
 def criar_pasta(cfg, app, rel):
@@ -134,6 +144,12 @@ def _json_do_app(cfg, k):
 def dados(cfg):
     """Os quatro arquivos de dados, para o navegador começar já com a versão mais nova."""
     out = {k: _json_do_app(cfg, k) for k in ARQUIVOS}
+    out["_mtimes"] = {}
+    for k in ARQUIVOS:  # o navegador guarda o mtime que leu, para o aviso de "mudou em outro lugar"
+        try:
+            out["_mtimes"][ARQUIVOS[k]] = _mtime(caminho(cfg, PASTA_DO_ARQ[k], ARQUIVOS[k]))
+        except (OSError, ErroGestao):
+            pass
     g = (cfg or {}).get("gestao") or {}
     out["cfg"] = {"turno_faturamento": g.get("turno_faturamento") or "noite",
                   "faturamento_automatico": (g.get("faturamento_automatico") or "sim").lower() not in ("nao", "não", "n", "0")}
@@ -196,12 +212,68 @@ def _arquivo(n):
     return c[1]
 
 
+APPS_GESTAO = ("painel", "despesas", "fichas", "equipe")
+
+# Imagens e fontes grandes que vêm embutidas (base64) em vários HTMLs: o logo aparece 16 vezes, as fontes 2.
+# Na hora de mandar para o navegador, cada uma vira um endereço /r/<código> que o navegador baixa uma vez
+# e guarda. Os arquivos no disco não mudam (o "Ver painel sem baixar" continua com tudo dentro).
+RECURSOS = {}
+_RE_DADO = re.compile(r"data:([a-z0-9/+.-]+);base64,([A-Za-z0-9+/=]{8000,})")
+_EXT = {"image/png": "png", "image/jpeg": "jpg", "image/svg+xml": "svg", "font/woff": "woff", "font/woff2": "woff2"}
+
+
+def enxugar(html):
+    def troca(m):
+        import base64
+        import hashlib
+        cod = hashlib.sha1(m.group(2).encode("ascii")).hexdigest()[:16]
+        nome = "%s.%s" % (cod, _EXT.get(m.group(1), "bin"))
+        if nome not in RECURSOS:
+            try:
+                RECURSOS[nome] = (m.group(1), base64.b64decode(m.group(2)))
+            except ValueError:
+                return m.group(0)
+        return "/r/" + nome
+    return _RE_DADO.sub(troca, html)
+
+
+def recurso(nome):
+    """(tipo, bytes) de um recurso de /r/, ou None."""
+    if nome not in RECURSOS:  # o servidor pode ter sido religado: refaz a lista a partir dos arquivos
+        for n in ("gestao_casca.html", "painel_modelo.html") + tuple("gestao_%s.html" % k for k in APPS_GESTAO):
+            try:
+                enxugar(_arquivo(n))
+            except OSError:
+                pass
+    return RECURSOS.get(nome)
+
+
+_PRONTO = {}
+
+
+def _arquivo_enxuto(n):
+    """O HTML já com as imagens trocadas por endereços (refeito só quando o arquivo muda)."""
+    bruto = _arquivo(n)
+    c = _PRONTO.get(n)
+    if not c or c[0] is not bruto:
+        c = (bruto, enxugar(bruto))
+        _PRONTO[n] = c
+    return c[1]
+
+
+def app_html(k):
+    """HTML de um app do Gestão (carregado só quando a pessoa abre o app)."""
+    if k not in APPS_GESTAO:
+        raise ErroGestao("app desconhecido", 404)
+    return _arquivo_enxuto("gestao_%s.html" % k)
+
+
 def pagina():
-    """A casca do Gestão com os apps dentro, mais o app de Vendas e clientes (o painel)."""
-    casca = _arquivo("gestao_casca.html")
+    """A casca do Gestão; os apps vêm depois, cada um quando for aberto (/app/<nome>)."""
+    casca = _arquivo_enxuto("gestao_casca.html")
     apps = {"vendas": {"nome": "Vendas e clientes", "abas": ABAS_VENDAS, "src": "/painel"}}
-    for k, nome in (("painel", None), ("despesas", None), ("fichas", None), ("equipe", None)):
-        apps[k] = {"html": _arquivo("gestao_%s.html" % k)}
+    for k in APPS_GESTAO:
+        apps[k] = {"arq": "/app/" + k}
     meta = json.loads(_arquivo("gestao_apps.txt"))
     for k, v in meta.items():
         apps[k].update(v)
