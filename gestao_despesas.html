@@ -164,6 +164,12 @@ label.nt-modo{display:flex!important;flex-direction:row!important;gap:10px;align
 label.nt-modo input{width:18px!important;height:18px;min-height:0!important;margin:0!important;padding:0!important;flex:none;accent-color:#7a1010}
 label.nt-modo span{display:inline}
 .tag-semitens{font-size:11px;background:#faf3e8;color:#8a5a14;border-radius:999px;padding:1px 8px;margin-left:6px;font-weight:600}
+.ld-voltar{margin:4px 0 -6px}
+@media (max-width:700px){
+  #itDet .grid.kpis,#lcDet .grid.kpis,#mcDet .grid.kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  #itDet .card,#lcDet .card,#mcDet .card{overflow-x:auto}
+  #itDet .two,#lcDet .two,#mcDet .two{grid-template-columns:1fr!important}
+}
 </style>
 <!--MARIA-FONTES--><style>.pbtn:not(.yel){display:none!important}#pastaBanner{display:none!important}</style><script>window.showDirectoryPicker=async()=>parent.__pastaServidor('despesas');</script><style id="maria-embutido">
 header nav#tabs{display:none!important}
@@ -953,6 +959,14 @@ function listasItens(){const m=new Map();db.itens.forEach(i=>m.set(normTxt(i.nom
   $('iLocais').innerHTML=[...db.locais].sort((a,b)=>comprasLocal(b.id).length-comprasLocal(a.id).length).map(l=>`<option value="${esc(l.nome)}">`).join('')}
 /* aba Itens e locais */
 let segIt='itens',itemSel=null,localSel=null;
+/* Itens, Locais e Marcas: ao abrir um, o detalhe aparece no lugar da lista (com "Voltar para a lista");
+   antes ele ficava embaixo de todos os cartões, longe de onde se clicou */
+let LD_Y=0,IT_TODOS=false;const IT_LIM=24;
+function ldModo(listaId,detId,sel,voltar){const L=$(listaId),Dt=$(detId),busca=L.previousElementSibling;
+  L.classList.toggle('hidden',!!sel);if(busca&&busca.classList.contains('card'))busca.classList.toggle('hidden',!!sel);
+  let v=Dt.previousElementSibling;if(!v||!v.classList.contains('ld-voltar')){v=document.createElement('div');v.className='ld-voltar';Dt.before(v)}
+  v.classList.toggle('hidden',!sel);v.innerHTML=sel?`<button class="btn sm sec" onclick="${voltar}">← Voltar para a lista</button>`:''}
+function ldIr(sel,detId){if(sel){const s=$(detId).previousElementSibling||$(detId);const cab=(document.querySelector('header')||{}).offsetHeight||0;window.scrollTo({top:Math.max(0,s.getBoundingClientRect().top+window.scrollY-cab-12)})}else window.scrollTo({top:LD_Y})}
 function renderItens(){$('segIt').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===segIt));
   $('itBox').classList.toggle('hidden',segIt!=='itens');$('lcBox').classList.toggle('hidden',segIt!=='locais');$('mcBox').classList.toggle('hidden',segIt!=='marcas');
   if(segIt==='itens')rItens();else if(segIt==='marcas')rMarcas();else rLocais()}
@@ -961,16 +975,18 @@ function rItens(){const q=normTxt($('buscaIt').value),cs=[...new Set(db.itens.ma
   const ord={rec:(a,b)=>(b.s.ult?b.s.ult.x.data:'').localeCompare(a.s.ult?a.s.ult.x.data:'')||a.i.nome.localeCompare(b.i.nome,'pt-BR'),az:(a,b)=>a.i.nome.localeCompare(b.i.nome,'pt-BR'),
     sobe:(a,b)=>(isFinite(b.s.var)?b.s.var:-9)-(isFinite(a.s.var)?a.s.var:-9),gasto:(a,b)=>(b.s.total||0)-(a.s.total||0),vezes:(a,b)=>b.s.n-a.s.n}[$('itOrd').value||'rec'];
   const ls=db.itens.filter(i=>(!q||normTxt(i.nome).includes(q))&&(!cv||i.categoria===cv)).map(i=>({i,s:statsItem(i)})).sort(ord);
-  $('itLista').innerHTML=ls.length?ls.map(({i,s})=>{const u=unTxt(s.un),lc=s.ult&&s.ult.x.localId&&localDe(s.ult.x.localId),mlc=s.min&&s.min.x.localId&&localDe(s.min.x.localId);
+  const mostra=IT_TODOS?ls:ls.slice(0,IT_LIM);
+  $('itLista').innerHTML=ls.length?mostra.map(({i,s})=>{const u=unTxt(s.un),lc=s.ult&&s.ult.x.localId&&localDe(s.ult.x.localId),mlc=s.min&&s.min.x.localId&&localDe(s.min.x.localId);
     return `<div class="fcard ${itemSel===i.id?'sel':''}" onclick="abrirItem('${i.id}')"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:nowrap"><b>${esc(i.nome)}</b>${isFinite(s.var)?`<span class="vchip ${s.var>.005?'up':s.var<-.005?'down':''}">${s.var>0?'▲ +':s.var<0?'▼ ':''}${(s.var*100).toFixed(1).replace('.',',')}%</span>`:''}</div>
       ${i.categoria?`<div class="muted" style="font-size:12.5px;margin-top:2px">${esc(i.categoria)}</div>`:''}
       ${s.ult?`<div style="margin-top:8px"><span style="font-size:19px;font-weight:700;color:var(--red)">R$ ${fmtPU(s.ult.pu)}</span><span class="muted">/${u}</span></div>
       <div class="muted" style="font-size:12.5px">último: ${fmtD(s.ult.x.data)}${lc?' · '+esc(lc.nome):''}${nomeMarca(s.ult.x)?' · '+esc(nomeMarca(s.ult.x)):''}</div>
       ${s.n>1?`<div class="muted" style="font-size:12.5px;margin-top:4px">menor: R$ ${fmtPU(s.min.pu)}${mlc?' ('+esc(mlc.nome)+')':''} · média R$ ${fmtPU(Math.round(s.media*100)/100)}</div>`:''}
       <div style="margin-top:6px;font-size:13px">${s.n} compra${s.n>1?'s':''} · <b>${R(s.total)}</b></div>`:'<div class="muted" style="margin-top:8px">sem compras com quantidade</div>'}</div>`}).join('')
+      +(ls.length>IT_LIM?`<div style="grid-column:1/-1;text-align:center"><button class="btn sm sec" onclick="IT_TODOS=!IT_TODOS;rItens()">${IT_TODOS?'Mostrar só os '+IT_LIM+' primeiros':'Mostrar todos os '+ls.length+' itens'}</button></div>`:'')
     :`<div class="card empty" style="grid-column:1/-1">${db.itens.length?'Nenhum item encontrado.':'Nenhum item ainda. Ao lançar uma compra com <b>quantidade</b> (ex.: 10 kg de mussarela), o item é guardado aqui com o histórico de preços.'}</div>`;
-  rItemDet()}
-function abrirItem(id){itemSel=itemSel===id?null:id;rItens();if(itemSel)setTimeout(()=>$('itDet').scrollIntoView({behavior:'smooth',block:'start'}),30)}
+  rItemDet();ldModo('itLista','itDet',itemSel,"abrirItem(itemSel)")}
+function abrirItem(id){if(!itemSel)LD_Y=window.scrollY;itemSel=itemSel===id?null:id;rItens();ldIr(itemSel,'itDet')}
 function grafPreco(s){const cs=s.cs;if(cs.length<2)return '';const W=760,H=220,L=62,Rr=14,T=16,B=30,t0=new Date(cs[0].x.data+'T12:00')/1,t1=new Date(cs[cs.length-1].x.data+'T12:00')/1;
   const vs=cs.map(o=>o.pu),lo=Math.min(...vs),hi=Math.max(...vs),pad_=(hi-lo)*.15||hi*.1||1;let y0=Math.max(0,lo-pad_),y1=hi+pad_;const st0=(y1-y0)/4,mag=10**Math.floor(Math.log10(st0)),e_=st0/mag,st=(e_>=7.5?10:e_>=3.5?5:e_>=1.5?2:1)*mag;y0=Math.max(0,Math.floor(y0/st)*st);y1=Math.ceil(y1/st)*st;const Y=v=>T+(H-T-B)*(1-(v-y0)/(y1-y0));
   const X=(o,i)=>t1>t0?L+(W-L-Rr)*((new Date(o.x.data+'T12:00')-t0)/(t1-t0)):L+(W-L-Rr)*i/(cs.length-1);let g='';
@@ -1000,8 +1016,8 @@ function rLocais(){const q=normTxt($('buscaLc').value);
   const ls=db.locais.filter(l=>!q||normTxt(l.nome).includes(q)).map(l=>{const cs=comprasLocal(l.id);return{l,cs,tot:cs.reduce((a,x)=>a+(+x.valor||0),0),it:new Set(cs.filter(x=>x.itemId).map(x=>x.itemId)).size}}).sort((a,b)=>(b.cs[0]?b.cs[0].data:'').localeCompare(a.cs[0]?a.cs[0].data:''));
   $('lcLista').innerHTML=ls.length?ls.map(o=>`<div class="fcard ${localSel===o.l.id?'sel':''}" onclick="abrirLocal('${o.l.id}')"><b>${esc(o.l.nome)}</b><div class="muted" style="margin-top:4px">${o.cs.length} compra(s) · ${o.it} item(ns) diferente(s)</div><div style="margin-top:6px"><b>${R(o.tot)}</b> gastos${o.cs[0]?` · última em ${fmtD(o.cs[0].data)}`:''}</div></div>`).join('')
     :`<div class="card empty" style="grid-column:1/-1">${db.locais.length?'Nenhum local encontrado.':'Nenhum local ainda. Ao lançar uma despesa, preencha "Local de compra" (ex.: Atacadão, Assaí, açougue do bairro) e ele fica guardado aqui.'}</div>`;
-  rLocalDet()}
-function abrirLocal(id){localSel=localSel===id?null:id;rLocais();if(localSel)setTimeout(()=>$('lcDet').scrollIntoView({behavior:'smooth',block:'start'}),30)}
+  rLocalDet();ldModo('lcLista','lcDet',localSel,"abrirLocal(localSel)")}
+function abrirLocal(id){if(!localSel)LD_Y=window.scrollY;localSel=localSel===id?null:id;rLocais();ldIr(localSel,'lcDet')}
 function rLocalDet(){const el=$('lcDet'),l=localSel&&localDe(localSel);if(!l){el.innerHTML='';return}const cs=comprasLocal(l.id);
   const its={};cs.filter(x=>x.itemId&&itemDe(x.itemId)&&x.precoUnit>0).forEach(x=>{(its[x.itemId]=its[x.itemId]||[]).push(x)});
   const linhas=Object.entries(its).map(([id,xs])=>{const it=itemDe(id),s=statsItem(it),un=s.un,aqui=convPU(xs[0].precoUnit,xs[0].unidade||'un',un),outros=s.cs.filter(o=>o.x.localId!==l.id),melhor=outros.length?outros.reduce((a,b)=>b.pu<a.pu?b:a):null;
@@ -1047,8 +1063,8 @@ function rMarcas(){const q=normTxt($('buscaMc').value);
   const ls=db.marcas.filter(m=>!q||normTxt(m.nome).includes(q)).map(m=>{const cs=comprasMarca(m.id);return{m,cs,tot:cs.reduce((a,x)=>a+(+x.valor||0),0),it:[...new Set(cs.filter(x=>x.itemId&&itemDe(x.itemId)).map(x=>itemDe(x.itemId).nome))]}}).sort((a,b)=>(b.cs[0]?b.cs[0].data:'').localeCompare(a.cs[0]?a.cs[0].data:''));
   $('mcLista').innerHTML=ls.length?ls.map(o=>`<div class="fcard ${marcaSel===o.m.id?'sel':''}" onclick="abrirMarca('${o.m.id}')"><b>${esc(o.m.nome)}</b><div class="muted" style="margin-top:4px">${o.cs.length} compra(s)${o.it.length?' · '+esc(o.it.slice(0,3).join(', '))+(o.it.length>3?'…':''):''}</div><div style="margin-top:6px"><b>${R(o.tot)}</b> gastos${o.cs[0]?` · última em ${fmtD(o.cs[0].data)}`:''}</div></div>`).join('')
     :`<div class="card empty" style="grid-column:1/-1">${db.marcas.length?'Nenhuma marca encontrada.':'Nenhuma marca ainda. Ao lançar uma compra, preencha "Marca" (ex.: Tirolez, Sadia, Seara) e ela fica guardada aqui para comparar.'}</div>`;
-  rMarcaDet()}
-function abrirMarca(id){marcaSel=marcaSel===id?null:id;rMarcas();if(marcaSel)setTimeout(()=>$('mcDet').scrollIntoView({behavior:'smooth',block:'start'}),30)}
+  rMarcaDet();ldModo('mcLista','mcDet',marcaSel,"abrirMarca(marcaSel)")}
+function abrirMarca(id){if(!marcaSel)LD_Y=window.scrollY;marcaSel=marcaSel===id?null:id;rMarcas();ldIr(marcaSel,'mcDet')}
 function rMarcaDet(){const el=$('mcDet'),m=marcaSel&&marcaDe(marcaSel);if(!m){el.innerHTML='';return}const cs=comprasMarca(m.id);
   const its={};cs.filter(x=>x.itemId&&itemDe(x.itemId)&&x.precoUnit>0).forEach(x=>{(its[x.itemId]=its[x.itemId]||[]).push(x)});
   const linhas=Object.keys(its).map(id=>{const it=itemDe(id),ms=porMarcaItem(it),esta=ms.find(o=>o.id===m.id),outras=ms.filter(o=>o.id!==m.id);return{it,un:statsItem(it).un,esta,melhor:outras[0]||null}}).filter(o=>o.esta).sort((a,b)=>a.it.nome.localeCompare(b.it.nome,'pt-BR'));
