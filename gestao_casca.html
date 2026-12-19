@@ -58,6 +58,23 @@ body.fixo .pe button{color:var(--yel)}
 #menu .sep{height:1px;background:rgba(255,255,255,.12);margin:8px 16px}
 .pe-org{border-top:1px solid rgba(255,255,255,.1)}.pe-org+.pe{border-top:0;padding-top:0}
 @media print{#lado{display:none!important}#palco{left:0}}
+/* celular: a barra lateral (64px sempre ocupados) vira uma barra embaixo com os atalhos principais;
+   "Menu" abre a barra completa por cima da página */
+#baixo,#sombraLado{display:none}
+@media (max-width:700px){
+  #palco{left:0!important;bottom:60px}
+  #lado{width:min(86vw,320px)!important;transform:translateX(-105%);transition:transform .24s cubic-bezier(.2,.75,.2,1);box-shadow:10px 0 40px -6px rgba(40,0,0,.45)}
+  #lado.movel{transform:none}
+  #lado .pe-org,#lado .pe:last-child{display:none}
+  #sombraLado{position:fixed;inset:0;background:rgba(30,6,2,.45);z-index:19}
+  body.movel-on #sombraLado{display:block}
+  #baixo{display:flex;position:fixed;left:0;right:0;bottom:0;height:60px;z-index:22;background:linear-gradient(180deg,#3a120c,#4a0c06);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -6px 20px -8px rgba(40,0,0,.35)}
+  #baixo button{all:unset;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#F0D6CC;font:600 10.5px/1.1 "Segoe UI",system-ui,Arial,sans-serif;cursor:pointer}
+  #baixo button.on{color:var(--yel)}
+  #baixo svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  #iaFab{bottom:132px!important}
+  #npFab{bottom:76px!important}
+}
 
 /* ===== Anotações e metas ===== */
 :root{--sun:#FFB21E;--tomato:#C2412D;--leaf:#2E7D52;--grape:#3D5A80;--line:#EDE3D9;--mut:#6B5A52;--card:#fff}
@@ -200,6 +217,8 @@ body.vendas-gaveta #npFab,body.vendas-gaveta #iaFab{display:none!important}
   <div class="pe pe-org"><button id="orgBt" title="Trocar entre o menu novo (por assunto) e o antigo (por app)"><svg viewBox="0 0 24 24"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg></button><span id="orgTx">Voltar ao menu antigo</span></div>
   <div class="pe"><button id="fixar" title="Deixar a barra sempre aberta" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3H7l3-3z"/><path d="M12 13v7"/></svg></button><span id="fixarTx">Deixar a barra aberta</span></div>
 </nav>
+<div id="sombraLado"></div>
+<nav id="baixo" aria-label="Atalhos"></nav>
 <div id="palco"><div id="carregando"><div class="mono">M</div>Abrindo…</div></div>
 <script>
 /* Mariá · ponte entre o Gestão e o sistema.
@@ -625,7 +644,7 @@ function abrir(k,tab){
   if(mudou&&f.pronto)setTimeout(()=>{try{f.contentWindow.mariaContar&&f.contentWindow.mariaContar()}catch(e){}},320);
   document.title='Mariá · '+APPS[k].nome;
   try{history.replaceState(null,'','#'+k+(est.abas[k]?'/'+est.abas[k]:''))}catch(e){}
-  guardar();marcar();
+  guardar();marcar();try{atualizarBaixo()}catch(e){}
 }
 function irAbaEm(k,tab,silencioso){
   est.abas[k]=tab;guardar();marcar();
@@ -648,6 +667,22 @@ function atualizarPainel(){const f=frames.painel;try{if(f&&f.pronto&&typeof f.co
 window.mariaAba=(k,tab)=>{if(!tab||est.abas[k]===tab)return;est.abas[k]=tab;guardar();marcar();if(k===est.app)try{history.replaceState(null,'','#'+k+'/'+tab)}catch(e){}};
 window.mariaAbrir=(k)=>abrir(k);
 
+/* ---------- celular: barra embaixo ---------- */
+const MOVEL=matchMedia('(max-width:700px)');
+const BAIXO=[['hoje','Hoje'],['clientes','Clientes'],['mensagens','Mensagens'],['numeros','Números']];
+function abrirMovel(){document.body.classList.add('movel-on');lado.classList.add('movel','aberto');marcar()}
+function fecharMovel(){document.body.classList.remove('movel-on');lado.classList.remove('movel');if(!est.fixo||MOVEL.matches)lado.classList.remove('aberto')}
+function montarBaixo(){const b=$('baixo');
+  b.innerHTML=BAIXO.filter(([id])=>NOVO.some(g=>g.id===id)).map(([id,n])=>`<button data-bx="${id}"><svg viewBox="0 0 24 24">${ICG[id]||''}</svg>${n}</button>`).join('')+
+    '<button data-bx="menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button>';
+  b.onclick=e=>{const x=e.target.closest('[data-bx]');if(!x)return;const id=x.dataset.bx;
+    if(id==='menu'){document.body.classList.contains('movel-on')?fecharMovel():abrirMovel();return}
+    const g=NOVO.find(y=>y.id===id);if(!g)return;fecharMovel();est.grupo=id;est.gavetas={};const[,k,t]=g.itens[0];abrir(k,t)};
+  atualizarBaixo()}
+function atualizarBaixo(){const g=grupoAtual(),id=g&&g.id;document.querySelectorAll('#baixo [data-bx]').forEach(b=>b.classList.toggle('on',b.dataset.bx===id||(b.dataset.bx==='menu'&&!BAIXO.some(([x])=>x===id))))}
+$('sombraLado').onclick=fecharMovel;
+MOVEL.addEventListener('change',()=>{fecharMovel();aplicarFixo()});
+
 /* ---------- barra lateral: abre ao passar o mouse ---------- */
 const lado=$('lado');let tFecha=null;
 const abrirLado=()=>{clearTimeout(tFecha);lado.classList.add('aberto')};
@@ -657,19 +692,19 @@ lado.addEventListener('mouseleave',fecharLado);
 lado.addEventListener('focusin',abrirLado);
 lado.addEventListener('focusout',e=>{if(!lado.contains(e.relatedTarget))fecharLado()});
 $('menu').addEventListener('click',e=>{
-  const s=e.target.closest('.subs button');
-  if(s){if(s.dataset.grp){est.grupo=s.dataset.grp;est.gavetas={}}abrir(s.dataset.app,s.dataset.tab);return}
+  const s=e.target.closest('.subs button'), movel=MOVEL.matches;
+  if(s){if(s.dataset.grp){est.grupo=s.dataset.grp;est.gavetas={}}abrir(s.dataset.app,s.dataset.tab);if(movel)fecharMovel();return}
   const a=e.target.closest('.ap');if(!a)return;
   if(a.dataset.grp){const g=NOVO.find(x=>x.id===a.dataset.grp);if(!g)return;const atual=grupoAtual();
     if(atual&&atual.id===g.id&&lado.classList.contains('aberto')&&g.itens.length>1){const ab=g.id in est.gavetas?!!est.gavetas[g.id]:true;est.gavetas[g.id]=!ab;guardar();marcar();return}
-    est.grupo=g.id;est.gavetas={};const[,k,t]=g.itens[0];abrir(k,t);if(!lado.classList.contains('aberto'))abrirLado();return}
+    est.grupo=g.id;est.gavetas={};const[,k,t]=g.itens[0];abrir(k,t);if(movel&&g.itens.length<=1){fecharMovel();return}if(!lado.classList.contains('aberto'))abrirLado();return}
   const k=a.dataset.app;
   if(!lado.classList.contains('aberto')){abrir(k);abrirLado();return}  // toque em tela sem mouse
   if(k===est.app){est.gavetas[k]=!aberta(k);guardar();marcar();return}
-  abrir(k);
+  abrir(k);if(movel)fecharMovel();
 });
 function aplicarFixo(){document.body.classList.toggle('fixo',!!est.fixo);$('fixar').setAttribute('aria-pressed',est.fixo?'true':'false');
-  $('fixarTx').textContent=est.fixo?'Recolher a barra':'Deixar a barra aberta';if(est.fixo)lado.classList.add('aberto')}
+  $('fixarTx').textContent=est.fixo?'Recolher a barra':'Deixar a barra aberta';if(est.fixo&&!MOVEL.matches)lado.classList.add('aberto')}
 $('orgBt').onclick=trocarOrg;
 $('fixar').onclick=()=>{est.fixo=!est.fixo;guardar();aplicarFixo();if(!est.fixo)fecharLado()};
 
@@ -677,7 +712,7 @@ $('fixar').onclick=()=>{est.fixo=!est.fixo;guardar();aplicarFixo();if(!est.fixo)
 function saudar(){const d=new Date(),h=d.getHours();$('olaTx').textContent=(h<5?'Boa noite':h<12?'Bom dia':h<18?'Boa tarde':'Boa noite')+', Paulo';
   $('olaDt').textContent=d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}
 saudar();setInterval(saudar,60000);
-montarMenu();aplicarFixo();
+montarMenu();aplicarFixo();montarBaixo();
 (()=>{const h=decodeURIComponent(location.hash.slice(1)).split('/');
   const bruto=location.hash.slice(1);
   if(/^(alerta|envios$|lembretes$)/.test(bruto)){VENDAS_HASH='#'+bruto;const m={envios:'envios',lembretes:'hoje'}[bruto];est.abas.vendas=m||'hoje';abrir('vendas')}
