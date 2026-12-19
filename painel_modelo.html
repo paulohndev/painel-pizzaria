@@ -654,6 +654,12 @@ tr.mp-tr:hover td{background:#FFF8EE}
 .lp-it.feito{opacity:.6}
 .lp-it .ac{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
 .lp-it .ac button{border:0;background:var(--line2);border-radius:999px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer}
+.lp-mais{position:relative;display:inline-flex}
+.lp-dots{min-width:30px;font-weight:700;letter-spacing:.05em}
+.lp-menu{position:absolute;top:calc(100% + 4px);right:0;z-index:20;background:#fff;border-radius:14px;box-shadow:var(--sh);border:1px solid var(--line);padding:6px;display:flex;flex-direction:column;gap:2px;min-width:190px}
+.lp-menu.hidden{display:none}
+.lp-menu button,.lp-menu .lp-data{background:transparent!important;border:0;border-radius:10px!important;text-align:left;padding:8px 10px!important;font:inherit;font-size:13px!important;cursor:pointer;white-space:nowrap}
+.lp-menu button:hover{background:var(--line2)!important}
 @media (max-width:900px){.ls-wrap{grid-template-columns:1fr}.ls-lado{position:static;max-height:none}.lp-it{grid-template-columns:1fr}}
 html.sobre,html.sobre body{background:transparent!important}
 html.sobre #lado,html.sobre #area{visibility:hidden!important}
@@ -2334,7 +2340,7 @@ function opcoesFid(){ if(!FID_CB) return; ['#hPts','#fPts','#pPts','#evPts'].for
 opcoesFid();
 function okPts(p,v){ p=+p||0; if(!v) return true; if(v==='sem') return p<=0; return p>=+v; }
 function ptsTag(c){ return c&&c.pontos?` <span class="pts ${c.pontos>=PTS_DESTAQUE?'alto':''}" title="${FID_CB?'Saldo de cashback para usar no próximo pedido':'Pontos de fidelidade'}">${FID_IC} ${fidCurto(c.pontos)}</span>`:''; }
-let LEMB=[]; const LP={f:'pend'};
+let LEMB=[]; const LP={f:'pend',mais:{}}; const LP_LINHAS=10; // lembretes por grupo antes do "Mostrar mais"
 function lembDe(chave){ return LEMB.filter(l=>l.chave===chave&&!l.feito); }
 function pinBtn(cli){ const c=D.clientes[cli]; if(!c||!AO_VIVO) return ''; const n=lembDe(c.chave);
   return `<button class="pin ${n.length?'on':''}" data-pin="${cli}" title="${n.length?esc('Lembrete: '+n.map(l=>l.texto).join(' / ')):'Salvar para lembrar depois'}">📌</button>`; }
@@ -2600,15 +2606,25 @@ function renderLembPag(){
     const cls=l.feito?'feito':l.quando&&l.quando<hoje?'atrasado':l.quando===hoje?'hoje':'';
     return `<div class="lp-it ${cls}"><div class="n">${c?`<a class="cli" data-i="${cli}"><b>${esc(c.nome||l.nome)}</b></a>${ptsTag(c)}`:`<b>${esc(l.nome||'cliente')}</b>`}<span class="sub">${x?fmtN(x.n)+' pedidos · último há '+diasEntre(x.ult,new Date())+' d':''}${c&&bairroCli(cli)?' · '+esc(bairroCli(cli)):''}</span></div>
       <div class="tx">${esc(l.texto||'')}</div><div class="q">${l.feito?'feito '+esc(dtCurta(l.feito)):esc(quandoLabel(l.quando))}</div>
-      <div class="ac">${w?`<a class="wa" target="_blank" rel="noopener" href="${esc(w)}">WhatsApp</a>`:''}${l.feito?`<button data-lp="reabrir" data-id="${l.id}">Reabrir</button>`:`<button data-lp="feito" data-id="${l.id}">✓ Feito</button>${cli!=null?`<button data-lped="${l.id}">Editar</button>`:''}`}<button data-lp="apagar" data-id="${l.id}" title="Apagar">🗑</button></div></div>`; };
+      <div class="ac">${w?`<a class="wa" target="_blank" rel="noopener" href="${esc(w)}">WhatsApp</a>`:''}${l.feito?`<button data-lp="reabrir" data-id="${l.id}">Reabrir</button>`:`<button data-lp="feito" data-id="${l.id}">✓ Feito</button>`}
+        <span class="lp-mais"><button class="lp-dots" title="Mais ações" aria-label="Mais ações">⋯</button><span class="lp-menu hidden">${!l.feito&&cli!=null?`<button data-lped="${l.id}">✎ Editar</button>`:''}<button data-lp="apagar" data-id="${l.id}">🗑 Apagar</button></span></span></div></div>`; };
   box.innerHTML=gs.map(g=>{ const todos=g.grupo?LEMB.filter(l=>l.grupo===g.grupo):g.itens; const feitos=todos.filter(l=>l.feito).length; const pct=todos.length?Math.round(100*feitos/todos.length):0;
     const pend=g.itens.filter(l=>!l.feito); const qd=pend.map(l=>l.quando).filter(Boolean).sort()[0];
     return `<div class="card lp-g" data-gk="${esc(g.k)}"><div class="lp-gcab"><div class="lp-gt"><h3 ${g.grupo?'data-ren="1" title="Clique para renomear"':''}>${esc(g.titulo)}${g.grupo?' <span class="ed">✎</span>':''}</h3>
         <div class="muted" style="font-size:12.5px">${fmtN(g.itens.length)} ${LP.f==='feito'?'feito'+(g.itens.length===1?'':'s'):'pendente'+(g.itens.length===1?'':'s')}${g.grupo&&feitos&&LP.f!=='feito'?' · '+feitos+' feito'+(feitos===1?'':'s'):''}${qd?' · '+esc(quandoLabel(qd)):''}</div>
         ${g.grupo&&todos.length>1?`<div class="lp-bar"><i style="width:${pct}%"></i></div>`:''}</div>
-      <div class="bts">${pend.length?`<button data-lg="msg">📨 Mensagem para ${pend.length===1?'ele':'o grupo'}</button>`:''}${g.grupo?`<button data-lg="lista">📄 Abrir como lista</button>${pend.length?`<label class="lp-data" title="Data do grupo">📅 <input type="date" data-lg="data" value="${qd||''}"></label><button data-lg="feito">✓ Tudo feito</button>`:'<button data-lg="reabrir">Reabrir</button>'}${IA_ON?'<button data-lg="ia" title="Perguntar à Zoe sobre este grupo">✨</button>':''}<button data-lg="apagar" title="Apagar o grupo">🗑</button>`:''}</div></div>
-      <div class="lp-itens">${g.itens.map(item).join('')}</div></div>`; }).join('')
+      <div class="bts">${pend.length?`<button data-lg="msg">📨 Mensagem para ${pend.length===1?'ele':'o grupo'}</button>`:''}${g.grupo?`${pend.length?`<button data-lg="feito">✓ Tudo feito</button>`:'<button data-lg="reabrir">Reabrir</button>'}
+        <span class="lp-mais"><button class="lp-dots" title="Mais ações do grupo" aria-label="Mais ações do grupo">⋯</button><span class="lp-menu hidden">
+          ${pend.length?`<label class="lp-data" title="Data do grupo">📅 Data: <input type="date" data-lg="data" value="${qd||''}"></label>`:''}<button data-lg="lista">📄 Abrir como lista</button>${IA_ON&&!ZOE_FORA?'<button data-lg="ia">✨ Perguntar à Zoe</button>':''}<button data-lg="apagar">🗑 Apagar o grupo</button></span></span>`:''}</div></div>
+      <div class="lp-itens">${(LP.mais[g.k]||q?g.itens:g.itens.slice(0,LP_LINHAS)).map(item).join('')}</div>
+      ${g.itens.length>LP_LINHAS&&!q?(LP.mais[g.k]?`<button class="hj-mais" data-lpmenos="${esc(g.k)}">Mostrar só os ${LP_LINHAS} primeiros</button>`:`<button class="hj-mais" data-lpmais="${esc(g.k)}">Mostrar mais ${fmtN(g.itens.length-LP_LINHAS)} (são ${fmtN(g.itens.length)} no grupo)</button>`):''}</div>`; }).join('')
     ||`<div class="card"><div class="ch-vazio">${LP.f==='feito'?'Nada feito por aqui ainda.':'<b>Nenhum lembrete '+(LP.f==='pend'?'':'neste filtro')+'.</b><br>Clique no 📌 ao lado de um cliente, use a busca acima, ou peça à Zoe: <i>"marca os clientes que sumiram para eu mandar mensagem na sexta"</i>.'}</div></div>`;
+  box.querySelectorAll('[data-lpmais]').forEach(b=>b.onclick=()=>{ LP.mais[b.dataset.lpmais]=true; renderLembPag(); });
+  box.querySelectorAll('[data-lpmenos]').forEach(b=>b.onclick=()=>{ delete LP.mais[b.dataset.lpmenos]; renderLembPag(); const c=box.querySelector('.lp-g[data-gk="'+CSS.escape(b.dataset.lpmenos)+'"]'); if(c) window.scrollTo({top:c.getBoundingClientRect().top+window.scrollY-12,behavior:'smooth'}); });
+  /* "⋯": as ações menos usadas ficam num menu pequeno (antes eram até 6 botões por grupo e 4 por lembrete) */
+  box.querySelectorAll('.lp-dots').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const m=b.nextElementSibling, abrir=m.classList.contains('hidden');
+    box.querySelectorAll('.lp-menu').forEach(x=>x.classList.add('hidden')); if(abrir) m.classList.remove('hidden'); });
+  box.querySelectorAll('.lp-menu').forEach(m=>m.onclick=e=>{ if(!e.target.closest('label')) m.classList.add('hidden'); });
   box.querySelectorAll('[data-lp]').forEach(b=>b.onclick=()=>{ if(b.dataset.lp==='apagar'&&!confirm('Apagar este lembrete?')) return; lembAcao({acao:b.dataset.lp, id:+b.dataset.id}); });
   box.querySelectorAll('[data-lped]').forEach(b=>b.onclick=()=>{ const l=LEMB.find(x=>x.id===+b.dataset.lped); if(l) abrirLembrete(IDX_CHAVE[l.chave], l); });
   box.querySelectorAll('.lp-g').forEach(card=>{ const g=gs.find(x=>x.k===card.dataset.gk); if(!g) return;
@@ -2627,6 +2643,7 @@ function renderLembPag(){
 }
 $('#lpFiltro').querySelectorAll('button').forEach(b=>b.onclick=()=>{ const ant=LP.f; LP.f=b.dataset.f; if((ant==='feito')!==(LP.f==='feito')) lembCarregar(); renderLembPag(); });
 $('#lpBusca').oninput=()=>renderLembPag();
+document.addEventListener('click',e=>{ if(!e.target.closest('.lp-mais')) document.querySelectorAll('#lpGrupos .lp-menu').forEach(x=>x.classList.add('hidden')); });
 $('#lpNovo').oninput=()=>{ const q=semAc($('#lpNovo').value.trim()); const R=$('#lpRes'); if(q.length<2){ R.classList.add('hidden'); return; }
   const dig=q.replace(/\D/g,''); const out=[]; for(let i=0;i<D.clientes.length&&out.length<8;i++){ const c=D.clientes[i]; if(c.uniu_em!=null) continue; if(semAc(c.nome).includes(q)||(dig.length>=4&&(c.tel||'').includes(dig))) out.push(i); }
   R.innerHTML=out.map(i=>`<div data-lpc="${i}">${esc(D.clientes[i].nome||'(sem nome)')}<span class="muted" style="font-size:12px"> ${esc(fmtTel(D.clientes[i].tel||''))}</span>${ptsTag(D.clientes[i])}</div>`).join('')||'<div class="muted">Ninguém encontrado</div>';
