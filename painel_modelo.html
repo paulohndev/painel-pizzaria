@@ -139,6 +139,35 @@ main>section:not(.hidden)>:nth-child(2){animation-delay:.05s}main>section:not(.h
 .chip .p{font-size:11.5px;color:var(--mut);margin-top:2px}
 .chip.on{background:linear-gradient(140deg,#4a0c06,#6e0000);color:#fff;box-shadow:0 12px 24px -12px rgba(110,0,0,.7)}
 .chip.on .n{color:var(--sun)}.chip.on .p{color:#F0D6CC}
+.chip.todos:not(.on){background:#fff;border:1px dashed var(--line)}
+.cli-visao{margin:0 0 14px;flex-wrap:wrap}
+.cli-visao .cont{font-size:11.5px;font-weight:600;background:var(--peach);color:#8a4b00;border-radius:999px;padding:1px 8px;margin-left:4px}
+.cli-visao .cont.alerta{background:#FDE3E1;color:#b42318}
+.cli-maisf.ativo{background:#FFF4DE;color:#6e0000;font-weight:600}
+.cli-filtros{margin-top:-4px;padding:10px 12px;background:#fff;border-radius:16px;box-shadow:var(--sh)}
+@media (max-width:700px){
+  #chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity}
+  #chips .chip{flex:0 0 132px;scroll-snap-align:start}
+  .cli-filtros select,.cli-filtros input[type=search]{width:100%}
+  /* tabela de clientes vira cartões: nome e total; grupo e dias sem pedir; pedidos e cashback; WhatsApp e feito */
+  #cliLista .tablebox{max-height:none;overflow:visible}
+  #tbCli,#tbCli tbody{display:block;width:100%}
+  #tbCli tr:has(th){display:none}
+  #tbCli tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:12px 0;border-bottom:1px solid var(--line2);align-items:center}
+  #tbCli td{display:block;border:0!important;padding:0!important;min-width:0;text-align:left}
+  #tbCli td:nth-child(1){grid-column:1;grid-row:1}
+  #tbCli td:nth-child(8){grid-column:2;grid-row:1;text-align:right}
+  #tbCli td:nth-child(4){grid-column:1;grid-row:2}
+  #tbCli td:nth-child(5){grid-column:2;grid-row:2;text-align:right}
+  #tbCli td:nth-child(6){grid-column:1;grid-row:3}
+  #tbCli td:nth-child(6)::before{content:'Pedidos: ';color:var(--mut);font-size:12px}
+  #tbCli td:nth-child(7){grid-column:2;grid-row:3;text-align:right}
+  #tbCli td:nth-child(2){grid-column:1;grid-row:4}
+  #tbCli td:nth-child(3){grid-column:2;grid-row:4;justify-self:end;display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mut)}
+  #tbCli td:nth-child(3)::before{content:'Feito'}
+  #tbCli td[colspan]{grid-column:1/-1}
+  #pager{flex-wrap:wrap;gap:8px}
+}
 
 /* barra de ferramentas e campos */
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:18px 0 12px}
@@ -795,6 +824,8 @@ html.embutido #area,html.embutido body.fixo #area{margin-left:0}
 
   <!-- CLIENTES -->
   <section id="t-clientes" class="hidden">
+    <div class="seg cli-visao" id="cliVisao"><button data-v="lista" class="on">Lista de clientes</button><button data-v="mc">Mesma pessoa em vários canais</button></div>
+    <div id="cliLista">
     <div class="card">
       <h2>Grupos de clientes</h2>
       <p class="desc" id="segDesc"></p>
@@ -802,6 +833,11 @@ html.embutido #area,html.embutido body.fixo #area{margin-left:0}
     </div>
     <div class="toolbar">
       <input type="search" id="busca" placeholder="Buscar nome, telefone ou bairro" style="min-width:240px">
+      <button class="btn cli-maisf" id="cliMaisF" aria-expanded="false">⚙ Mais filtros</button>
+      <span style="margin-left:auto"></span>
+      <button class="btn" id="btnCsv">Baixar lista (CSV)</button>
+    </div>
+    <div class="toolbar cli-filtros hidden" id="cliFiltros">
       <select id="fPerfil"></select>
       <select id="fBai" title="Bairro do cliente"></select>
       <select id="fContato">
@@ -811,8 +847,7 @@ html.embutido #area,html.embutido body.fixo #area{margin-left:0}
       </select>
       <select id="fPts" title="Filtrar por pontos de fidelidade"><option value="">Qualquer pontuação</option><option value="1">Com pontos</option><option value="50">50+ pontos</option><option value="100">100+ pontos</option><option value="200">200+ pontos</option><option value="500">500+ pontos</option><option value="1000">1.000+ pontos</option><option value="sem">Sem pontos</option></select>
       <label class="muted" style="font-size:13px"><input type="checkbox" id="soWhats" checked> só quem tem WhatsApp</label>
-      <span style="margin-left:auto"></span>
-      <button class="btn" id="btnCsv">Baixar lista (CSV)</button>
+      <button class="limpar hidden" id="cliLimparF">Limpar filtros</button>
     </div>
     <div class="card org-env" id="cliEnviar" style="margin-bottom:12px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center">
       <div style="flex:1;min-width:220px;font-size:13px;color:var(--text-2)" id="cliEnvTx">Para mandar mensagem, escolha um grupo acima.</div>
@@ -824,7 +859,8 @@ html.embutido #area,html.embutido body.fixo #area{margin-left:0}
     </div>
     <div class="tablebox"><table id="tbCli"></table></div>
     <div class="pager" id="pager"></div>
-    <div class="card" style="margin-top:20px">
+    </div>
+    <div class="card hidden" id="cliMc" style="margin-top:6px">
       <h2>Clientes em mais de um canal</h2>
       <p class="desc">O iFood não passa o telefone do cliente, então o painel junta os pedidos da mesma pessoa pelo nome e pelo endereço de entrega. Quando só o nome bate, pede para você confirmar.</p>
       <div class="seg" id="mcSeg" style="margin-bottom:12px"></div>
@@ -1323,9 +1359,13 @@ function renderClientes(){
   const L=calcClientes(); const totV=L.reduce((s,c)=>s+c.gasto,0)||1;
   $('#segDesc').innerHTML=`Clique num grupo para filtrar a lista. Contagem considerando ${F.turno==='all'?'todos os turnos':'só o turno <b>'+esc(D.turnos[F.turno])+'</b>'} e ${F.canal==='all'?'todos os canais':F.canal==='ifood'?'só iFood':F.canal==='food99'?'só 99Food':'só canal próprio'}.`;
   if(temPer()) $('#segDesc').innerHTML+=` <span class="per-aviso">Lista só com quem pediu ${esc(textoPer())}.</span>`;
-  $('#chips').innerHTML=SEGS.map(s=>{const g=L.filter(c=>c.seg===s.id); const v=g.reduce((a,c)=>a+c.gasto,0);
+  /* os grupos funcionam como abas, com "Todos" no começo: fica claro qual lista está na tela */
+  $('#chips').innerHTML=`<button class="chip todos ${segSel?'':'on'}" data-s="" title="Todos os clientes"><div class="n">${fmtN(L.length)}</div><div class="l">Todos</div><div class="p">100% do faturamento</div></button>`+
+    SEGS.map(s=>{const g=L.filter(c=>c.seg===s.id); const v=g.reduce((a,c)=>a+c.gasto,0);
     return `<button class="chip ${segSel===s.id?'on':''}" data-s="${s.id}" title="${esc(s.dica)}"><div class="n">${fmtN(g.length)}</div><div class="l">${s.nome}</div><div class="p">${fmtP(v/totV)} do faturamento</div></button>`;}).join('');
-  document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{segSel=segSel===b.dataset.s?null:b.dataset.s; pag=0; renderClientes();});
+  $('#chips').classList.add('filtrando');
+  document.querySelectorAll('#chips .chip').forEach(b=>b.onclick=()=>{segSel=b.dataset.s||null; pag=0; renderClientes();});
+  cliContarFiltros();
   // perfis
   const perfis=[...new Set(L.map(c=>c.perfil))].sort((a,b)=>L.filter(c=>c.perfil===b).length-L.filter(c=>c.perfil===a).length);
   const fp=$('#fPerfil'), cur=fp.value;
@@ -1357,10 +1397,23 @@ function renderClientes(){
   $('#tbCli').innerHTML=h;
   $('#tbCli').querySelectorAll('th.sort').forEach(th=>th.onclick=()=>{const k=th.dataset.k; ordCli = ordCli.k===k?{k,dir:-ordCli.dir}:{k,dir:(k==='nome'||k==='perfil'||k==='bairro'||k==='seg')?1:-1}; renderClientes();});
   $('#tbCli').querySelectorAll('input[type=checkbox]').forEach(cb=>cb.onchange=()=>{ marcar(cb.dataset.id, segSel?'seg_'+segSel:'clientes', cb.checked); renderClientes();});
-  $('#pager').innerHTML=`${fmtN(F2.length)} clientes · página ${pag+1} de ${nPag} <button class="btn" ${pag?'':'disabled'} id="pgA">‹ Anterior</button><button class="btn" ${pag<nPag-1?'':'disabled'} id="pgP">Próxima ›</button>`;
+  const noGrupo=L.filter(c=>!segSel||c.seg===segSel).length;
+  $('#pager').innerHTML=`${fmtN(F2.length)} clientes${$('#soWhats').checked?' com WhatsApp':''}${F2.length<noGrupo?`, de ${fmtN(noGrupo)} ${segSel?'no grupo':'no total'}`:''} · página ${pag+1} de ${nPag} <button class="btn" ${pag?'':'disabled'} id="pgA">‹ Anterior</button><button class="btn" ${pag<nPag-1?'':'disabled'} id="pgP">Próxima ›</button>`;
   $('#pgA').onclick=()=>{pag--;renderClientes();}; $('#pgP').onclick=()=>{pag++;renderClientes();};
 }
 ['#busca','#fPerfil','#fBai','#fContato','#soWhats','#fPts'].forEach(s=>$(s).addEventListener(s==='#busca'?'input':'change',()=>{pag=0;renderClientes();}));
+/* "Mais filtros": perfil, bairro, contatado, cashback e WhatsApp ficam recolhidos; o botão mostra quantos estão ligados */
+function cliFiltrosAtivos(){ return [$('#fPerfil').value,$('#fBai').value,$('#fContato').value,$('#fPts').value].filter(Boolean).length+($('#soWhats').checked?0:1); }
+function cliContarFiltros(){ const n=cliFiltrosAtivos(), b=$('#cliMaisF'), aberto=!$('#cliFiltros').classList.contains('hidden');
+  b.textContent=(aberto?'▴ Menos filtros':'⚙ Mais filtros')+(n?` (${n})`:''); b.classList.toggle('ativo',!!n); b.setAttribute('aria-expanded',aberto?'true':'false');
+  $('#cliLimparF').classList.toggle('hidden',!n); }
+$('#cliMaisF').onclick=()=>{ $('#cliFiltros').classList.toggle('hidden'); cliContarFiltros(); };
+$('#cliLimparF').onclick=()=>{ ['#fPerfil','#fBai','#fContato','#fPts'].forEach(s=>$(s).value=''); $('#soWhats').checked=true; pag=0; renderClientes(); };
+/* duas visões: a lista de clientes, ou a análise de quem é a mesma pessoa em vários canais (antes ficava no fim da página) */
+let CLI_VISAO='lista';
+function cliMostrarVisao(){ $('#cliVisao').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===CLI_VISAO));
+  $('#cliLista').classList.toggle('hidden',CLI_VISAO!=='lista'); $('#cliMc').classList.toggle('hidden',CLI_VISAO!=='mc'); }
+$('#cliVisao').querySelectorAll('button').forEach(b=>b.onclick=()=>{ CLI_VISAO=b.dataset.v; cliMostrarVisao(); window.scrollTo({top:0}); });
 $('#btnCsv').onclick=()=>{
   const linhas=[['Nome','Telefone','WhatsApp','Grupo','Dias sem pedir','Pedidos','Total gasto','Ticket medio','Ultimo pedido','Turnos','Bairro',FID_NOME,'Contatado em']];
   ultimaLista.forEach(c=>linhas.push([c.nome,c.tel||'',waLink(c)||'',(SEGS.find(s=>s.id===c.seg)||{}).nome,c.dias,c.n,c.gasto.toFixed(2).replace('.',','),c.tk.toFixed(2).replace('.',','),c.ult.toLocaleDateString('pt-BR'),c.perfil,c.bairro,FID_CB?String(c.pontos).replace('.',','):c.pontos,(cInfo(c.id)||{}).txt||'']));
@@ -1903,6 +1956,7 @@ function renderMultiCanal(){
   const mig=L.filter(x=>x.st.tipo==='migrou').sort((a,b)=>a.st.ord-b.st.ord);
   const abas=[['migrou','Migraram para os apps',mig.length],['todos','Todos em mais de um canal',L.length],['confirmar','Confirmar se é a mesma pessoa',VSUG.length]];
   $('#mcSeg').innerHTML=abas.map(([v,l,n])=>`<button data-v="${v}" class="${MC_ABA===v?'on':''}">${l} (${fmtN(n)})</button>`).join('');
+  { const bv=$('#cliVisao [data-v="mc"]'); if(bv) bv.innerHTML=`Mesma pessoa em vários canais <span class="cont">${fmtN(mig.length)} migraram</span>${VSUG.length?` <span class="cont alerta">${fmtN(VSUG.length)} para confirmar</span>`:''}`; }
   $('#mcSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{ MC_ABA=b.dataset.v; renderMultiCanal(); });
   let h='';
   if(MC_ABA==='confirmar'){
